@@ -16,7 +16,13 @@
   --sl-color-accent: #087e68;
   --sl-color-accent-high: #064b40;
 }
+:root[data-theme="dark"] {
+  --sl-color-accent-low: #0b3e32;
+  --sl-color-accent: #62c8a9;
+  --sl-color-accent-high: #b5f5dc;
+}
 .sl-markdown-content :is(h1,h2,h3) { letter-spacing: -0.025em; }
 .sl-markdown-content table { font-size: 0.92rem; }
 .sl-markdown-content code { font-variant-ligatures: none; }
+
 
