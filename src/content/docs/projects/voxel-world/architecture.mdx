@@ -27,11 +27,13 @@ The renderer's Parts are a client presentation/collision representation. VoxelWo
 | ReplicatedStorage.VoxelWorld.ChunkRenderer | Meshed cuboids to Parts; reconcile changed chunks |
 | ReplicatedStorage.VoxelWorld.Utilities | Empty placeholder; returns an empty table |
 | ReplicatedStorage.VoxelWorld.BlocksCollection.Overworld | Stone, Dirt, Grass catalog |
-| ReplicatedStorage.VoxelWorld.ClientEXAMPLE | Client snapshot loading, prediction, input, hover, rendering |
-| ReplicatedStorage.VoxelWorld.ClientEXAMPLE.WorkerTemplate | Parallel snapshot decode and chunk Model creation |
+| ReplicatedStorage.VoxelWorld.ClientEXAMPLE | Client `Script` (`RunContext.Client`): snapshot loading, prediction, input, hover, rendering |
+| ReplicatedStorage.VoxelWorld.ClientEXAMPLE.WorkerTemplate | Disabled client `Script` template cloned into Actors for parallel snapshot decode and chunk Model creation |
 | ServerScriptService.TestScript | Server authority, remote validation, broadcasts, snapshot response |
 
-ClientEXAMPLE has RunContext.Client and is enabled. WorkerTemplate is initially disabled; clones are enabled under Actor instances. TestScript is enabled with legacy RunContext. The place also has an InputContext and four RemoteEvents.
+ClientEXAMPLE is enabled with `RunContext.Client`. WorkerTemplate is disabled in the stored place and also has `RunContext.Client`; the example clones it into Actors and enables each clone. TestScript is enabled with legacy `RunContext`.
+
+The input tree is `ReplicatedStorage.VoxelWorld.Inputs.BlockInteract`. Its enabled `InputContext` has `Sink = false` and `Priority = 1000`; the Bool `MiningAction` binds `MouseLeftButton`, and `PlaceAction` binds `MouseRightButton`. The four RemoteEvents are under `ReplicatedStorage.VoxelWorld.Remotes`. The client script also contains a `Workers` Folder and a `ChunkRegistry` BindableEvent.
 
 ## Remote contract
 
