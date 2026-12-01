@@ -39,7 +39,7 @@ export default defineConfig({
               { slug: "projects/voxel-world/source-map" },
               { slug: "projects/voxel-world/review-notes" },
             ] },
-            { label: "License", items: [
+            { label: "Licensing", items: [
               { slug: "projects/voxel-world/license-info" },
             ] },
           ]
