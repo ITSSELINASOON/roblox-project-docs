@@ -6,9 +6,9 @@ description: The inspected Studio hierarchy, module responsibilities, and docume
 
 ## Snapshot provenance
 
-This reference describes a source snapshot inspected in Roblox Studio Edit mode on December 1, 2026. The place ID recorded during that inspection was `99667936544269`. The module was reviewed statically; the documentation build does not execute the Roblox game, and no claim here should be read as a playtest result.
+This reference describes source captured from the live Roblox Studio Edit session on December 1, 2026. The place ID was `99667936544269`. The scripts were reviewed statically; the documentation build does not execute the Roblox game, and no claim here should be read as a playtest result. The matching source export and instance manifest are stored in the private `ITSSELINASOON/voxel-world` repository.
 
-The counts below are the line counts reported during that snapshot. Treat them as an inspection aid, not as stable API identifiers. Recheck the current Studio hierarchy and source before changing module behavior or publishing a new source revision.
+The counts below are the line counts reported during capture. Treat them as an inspection aid, not as stable API identifiers. Recheck the current Studio hierarchy and source before changing module behavior or publishing a new source revision.
 
 ## Instance inventory
 
@@ -20,11 +20,11 @@ The counts below are the line counts reported during that snapshot. Treat them a
 | `ReplicatedStorage.VoxelWorld.ChunkRenderer` | ModuleScript | 183 lines | Converts greedy-mesh cuboids to Parts and reconciles updated chunks |
 | `ReplicatedStorage.VoxelWorld.Utilities` | ModuleScript | 3 lines | Empty utility placeholder returning an empty table |
 | `ReplicatedStorage.VoxelWorld.BlocksCollection.Overworld` | ModuleScript | 16 lines | Stone, Dirt, and Grass catalog |
-| `ReplicatedStorage.VoxelWorld.ClientEXAMPLE` | LocalScript | 236 lines | Client snapshot request, input, prediction, hover, and rendering orchestration |
-| `ReplicatedStorage.VoxelWorld.ClientEXAMPLE.WorkerTemplate` | Script | 165 lines | Actor worker that decompresses and decodes a chunk snapshot |
+| `ReplicatedStorage.VoxelWorld.ClientEXAMPLE` | Script (`RunContext.Client`) | 236 lines | Client snapshot request, input, prediction, hover, and rendering orchestration |
+| `ReplicatedStorage.VoxelWorld.ClientEXAMPLE.WorkerTemplate` | Script (`RunContext.Client`, disabled) | 165 lines | Actor worker template that decompresses and decodes a chunk snapshot |
 | `ServerScriptService.TestScript` | Script | 182 lines | Server-authoritative actions, request validation, replication, and snapshot response |
 
-The inspected place also had an `InputContext` and four RemoteEvents under `ReplicatedStorage.VoxelWorld.Remotes`: `MineAction`, `PlaceAction`, `ClientRender`, and `BlockEdit`. See [Architecture and files](./architecture/) for the event directions and roles.
+The input context is `ReplicatedStorage.VoxelWorld.Inputs.BlockInteract`. It contains `MiningAction` and `PlaceAction` Bool InputActions bound to the left and right mouse buttons. The client script also contains an empty-at-capture `Workers` Folder and a `ChunkRegistry` BindableEvent. Four RemoteEvents under `ReplicatedStorage.VoxelWorld.Remotes` are `MineAction`, `PlaceAction`, `ClientRender`, and `BlockEdit`. See [Architecture and files](../architecture/) for the event directions and roles.
 
 ## Dependency and ownership boundaries
 
@@ -36,4 +36,4 @@ The inspected place also had an `InputContext` and four RemoteEvents under `Repl
 
 ## Source versus documentation
 
-The source repository is private and is intended to contain the importable Roblox scripts. This public site documents their behavior without embedding a second copy of the implementation. At the time of this writing, the connected Studio session is unavailable, so the snapshot could not be refreshed during this publishing pass. The next source update should compare the current module and examples against the claims in [API reference](./api/), [Chunk queries and export](./queries-and-export/), and [Review notes](./review-notes/).
+The full script source and captured instance manifest are in the private [voxel-world GitHub repository](https://github.com/ITSSELINASOON/voxel-world). This public site documents their behavior without embedding another copy of the implementation. The next source revision should compare the module and examples against the claims in [API reference](../api/), [Chunk queries and export](../queries-and-export/), and [Review notes](../review-notes/).
