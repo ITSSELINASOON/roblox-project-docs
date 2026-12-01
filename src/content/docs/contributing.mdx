@@ -50,7 +50,7 @@ Separate direct observations from recommendations. Mark static analysis as stati
 
 ## 4. Keep links portable
 
-Use links relative to the current page, such as `./api/` or `../another-page/`. The site is deployed below the repository base path on GitHub Pages; hard-coding a root-relative `/projects/...` path can escape that base path.
+Use links relative to the current page. From a project overview at `/projects/<slug>/`, a page link can be `./api/`; from a nested page such as `/projects/<slug>/architecture/`, use `../api/` to reach a sibling. The site is deployed below the repository base path on GitHub Pages; hard-coding a root-relative `/projects/...` path can escape that base path.
 
 ## 5. Build before publishing
 
