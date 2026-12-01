@@ -37,5 +37,5 @@ This replacement path builds the whole chunk model again; it does not reconcile 
 
 `VoxelWorld.new` creates `workspace.Terrain.VoxelWorld_<worldName>` if it does not exist, and the client example passes that folder name to `ChunkRenderer.new`. Keep the folder present while rendering. `Process` pops a dirty chunk before it looks up the folder; if the folder has been removed, it skips that chunk after the dirty notification has already been consumed. Recreate the folder and requeue or rewrite affected chunks if that happens.
 
-The dirty queue is shared work for rendering, saving, or other consumers. Because `PopDirty` removes the pending notification, one coordinator should fan changes out to every consumer that needs them. See [Coordinates and storage](./data-model/) for queue semantics.
+The dirty queue is shared work for rendering, saving, or other consumers. Because `PopDirty` removes the pending notification, one coordinator should fan changes out to every consumer that needs them. See [Coordinates and storage](../data-model/) for queue semantics.
 
