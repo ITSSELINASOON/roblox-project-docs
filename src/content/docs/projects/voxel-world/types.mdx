@@ -1,59 +1,67 @@
 ---
 title: Types and chunk contract
-description: The exported type shapes for chunks, queries, mesh output, and world methods.
+description: What each shared Luau type means, who owns its data, and how to consume it safely.
 ---
 # Types and chunk contract
 
-The Types ModuleScript provides static types only and returns nil at runtime. The core module requires it for annotations; callers can use it as a type source in Studio's Luau type system.
+The `Types` ModuleScript contains Luau declarations for autocomplete and static checking. It returns `nil` at runtime; require the main `VoxelWorld` module to create data. A **chunk** is a 32 × 32 × 32 block region. **Metadata** belongs to one cell; **metaproperties** belong to a whole chunk.
 
-## Chunk and chunk system
+## Chunk data
 
-~~~text
-Chunk = {
-  Data: buffer,
-  Metadata: {[flatIndex: number]: buffer},
+~~~lua
+type Chunk = {
+  Data: buffer, -- u16 block IDs; 0 means air
+  Metadata: {[number]: buffer}, -- sparse, keyed by flat cell index
   Hash: number,
-  Metaproperties: {[name: string]: any},
-  Dirty: boolean
+  Metaproperties: {[string]: any},
+  Dirty: boolean,
 }
 ~~~
 
-Data contains u16 IDs at byte offset flatIndex × 2. Metadata is sparse. Metaproperties belong to the chunk, not to a cell. Dirty is internal queue state; use PopDirty rather than editing queue indices directly.
+The flat index is `x + z * 32 + y * 1024`; the ID is stored at byte offset `index * 2`. Empty chunks allocate 65,536 bytes. Metadata buffers are shared by reference, so treat them as immutable after assigning them to cells.
 
-ChunkSystem exposes:
+## ChunkSystem
 
-| Member | Contract |
-| --- | --- |
-| DataBase | Existing chunks keyed by packed coordinate hash |
-| DirtyQueue, DirtyHead, DirtyTail | Queue internals; PopDirty is the supported consumer |
-| Get / Peek | Create or inspect a chunk |
-| WriteWithXYZ | Mutate chunk-local cell coordinates |
-| Set | Install an externally built chunk; takes ownership |
-| Remove | Remove by chunk coordinates |
-| PopDirty | Consume next changed chunk |
+| Member | What it does | Ownership note |
+| --- | --- | --- |
+| `DataBase` | Existing chunks keyed by packed coordinate hash. | Direct access exposes live chunks. |
+| `Get(cx, cy, cz)` | Gets or creates an empty chunk. | Creates when missing. |
+| `Peek(cx, cy, cz)` | Gets a chunk or returns `nil`. | Never creates. |
+| `WriteWithXYZ(chunk, x, y, z, id?, metadata?)` | Writes local cell coordinates from 0–31. | `nil` ID clears the cell and metadata. |
+| `Set(cx, cy, cz, data, metadata, metaproperties?)` | Installs externally decoded data, replacing the chunk. | Takes ownership of supplied tables/buffers; begins clean. |
+| `Remove(cx, cy, cz)` | Removes the stored chunk. | Does not enqueue renderer or persistence work. |
+| `PopDirty()` | Returns the oldest changed chunk or `nil`. | Consumes the notification and clears `Dirty`. |
 
-## Query descriptor types
+`DirtyQueue`, `DirtyHead`, and `DirtyTail` are implementation state. The dirty queue is a one-consumer work queue, not a change history. If rendering and saving both need updates, coordinate one consumer that fans them out.
 
-The query union has seven modes: All, WithinRadius, WithinPlayersRadius, NeighbouringChunks, ByRegions, ByMetaproperties, and Custom. Query descriptors are created by createQueryInfo, not by passing arbitrary mode maps.
+## Query types
 
-| Descriptor | Important fields |
-| --- | --- |
-| AllQuery | Mode = All |
-| WithinRadiusQuery | WorldOrigin vector, Radius studs, optional MinimumRadius |
-| WithinPlayersRadiusQuery | Radius, optional IncludePlayers / ExcludePlayers |
-| NeighbouringChunksQuery | ChunksList of chunk-coordinate vectors |
-| ByRegionsQuery | Optional IncludeRegions and ExcludeRegions |
-| ByMetapropertiesQuery | Metaproperties rules |
-| CustomQuery | Callback(chunk) boolean |
+Create descriptors with `VoxelWorld.createQueryInfo(mode, ...)`; it freezes the returned descriptor. `QueryChunks` unions descriptor results, then applies each supplied filter as an additional requirement.
 
-ChunkFilterInfo fields are optional and ANDed together: MinimumBlockCount, MaximumBlockCount, ExcludeContainingBlocks, IncludeContainingBlocks, and ReviewCallback. Block name lists contain catalog names, not IDs.
+| Mode | Descriptor arguments | Selection in plain terms |
+| --- | --- | --- |
+| `All` | none | Every existing chunk. |
+| `WithinRadius` | world origin in studs, radius in studs, optional minimum radius | Chunks intersecting the requested outer radius and outside the inner radius. |
+| `WithinPlayersRadius` | radius, optional included players, optional excluded players | Chunks near the selected character pivots. |
+| `NeighbouringChunks` | list of chunk-coordinate vectors | Existing face, edge, and corner neighbors, excluding listed chunks. |
+| `ByRegions` | optional include regions, optional exclude regions | Chunks overlapping includes (all if omitted), minus excluded overlaps. |
+| `ByMetaproperties` | property-to-rule map | Chunks matching every named rule. |
+| `Custom` | callback receiving a chunk | Chunks for which the callback returns true. |
 
-## Ray and mesh results
+Optional filters are ANDed: minimum/maximum non-air cell count, included block names (at least one), excluded block names (none), and a final `ReviewCallback`. A metaproperty rule can specify exact `Value` equality or a `Determinant(chunkValue, expectedValue)` function.
 
-RaycastHit has ChunkX/Y/Z, LocalRelativeX/Y/Z, WorldPosition, BlockId, optional Metadata, and Normal. WorldPosition is the hit cell center; Normal is zero if the ray starts in the cell.
+## Results returned by the main API
 
-Meshed contains ChunkX/Y/Z, Count, Positions, Sizes, Ids, Keys, and sparse CuboidMetadata. Positions and Sizes are Luau vectors in studs; keys identify a cuboid by ID and cell bounds for renderer reconciliation.
+### `RaycastHit`
 
-## Region shape
+Includes `ChunkX/Y/Z`, `LocalRelativeX/Y/Z`, `BlockId`, optional cell `Metadata`, `WorldPosition`, and `Normal`. `WorldPosition` is the hit cell center in studs. The normal is zero if the ray begins inside the occupied cell.
 
-A Region is a table with CFrame and Size. The current region query reads CFrame.Position and Size, so it behaves as an axis-aligned region even when the CFrame has rotation.
+### `Meshed`
+
+Includes chunk coordinates and `Count`, plus parallel `Positions`, `Sizes`, `Ids`, and `Keys` arrays. Positions and sizes are in studs. `CuboidMetadata` is sparse. Keys identify block ID and cell bounds so the renderer can retain unchanged Parts.
+
+## Regions
+
+A `Region` has a `CFrame` and `Size`. The current query uses `CFrame.Position` and `Size` as an axis-aligned box, so rotation does not rotate the selection.
+
+See the [API reference](../api/) and [queries and export](../queries-and-export/) for method signatures and usage examples.
