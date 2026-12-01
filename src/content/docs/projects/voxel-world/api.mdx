@@ -24,7 +24,7 @@ Create a world once in each script environment. The server and client have separ
 ### `VoxelWorld.new`
 
 ~~~lua
-VoxelWorld.new(worldName: string, blocksCollection: WorldBlocksCollection): World
+VoxelWorld.new(worldName: string, blocksCollection): Types.World<typeof(blocksCollection)>
 ~~~
 
 Both arguments are required. `worldName` is the key used by `VoxelWorld.from` and the name suffix for the Terrain folder. It must not already identify a registered world in this script environment. `blocksCollection` is a map from block name to a record containing an `Id`. Use unique integer IDs from 1 through 65,535; ID `0` means air. The constructor checks that each `Id` exists, but it does not validate uniqueness, integer-ness, or range, so validate the catalog yourself.
@@ -38,10 +38,10 @@ local world = VoxelWorld.new("Overworld", Blocks)
 ### `VoxelWorld.from`
 
 ~~~lua
-VoxelWorld.from(worldName: string): World?
+VoxelWorld.from(worldName: string): Types.World
 ~~~
 
-`worldName` is required and must match the exact name passed to `VoxelWorld.new` in the same script environment. Returns the registered world or `nil` when no world with that name exists. It does not create a world or folder. The server and client have separate registries.
+`worldName` is required and must match the exact name passed to `VoxelWorld.new` in the same script environment. The source annotation says `Types.World`, but a missing registry entry returns `nil` at runtime, so guard the result. It does not create a world or folder. The server and client have separate registries.
 
 ~~~lua
 local world = VoxelWorld.from("Overworld")
@@ -53,7 +53,7 @@ end
 ### `VoxelWorld.createQueryInfo`
 
 ~~~lua
-VoxelWorld.createQueryInfo(mode: QueryMode, ...: any): ChunksQueryInfo
+VoxelWorld.createQueryInfo(mode: Types.modeUnion, ...: any): Types.ChunksQueryInfo
 ~~~
 
 `mode` is required and must be one of the seven strings below. The remaining arguments are positional and depend on that mode; use the argument order exactly as shown in [query modes and filters](../queries-and-export/).
