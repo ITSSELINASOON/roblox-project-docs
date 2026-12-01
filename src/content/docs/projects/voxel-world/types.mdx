@@ -36,7 +36,7 @@ The flat index is `x + z * 32 + y * 1024`; the ID is stored at byte offset `inde
 
 ## Query types
 
-Create descriptors with `VoxelWorld.createQueryInfo(mode, ...)`; it freezes the returned descriptor. `QueryChunks` unions descriptor results, then applies each supplied filter as an additional requirement.
+Create descriptors with `VoxelWorld.createQueryInfo(mode, ...)`. Descriptors other than `All` are frozen in the current implementation; `All` returns before the freeze call. `QueryChunks` unions descriptor results, then applies each supplied filter as an additional requirement.
 
 | Mode | Descriptor arguments | Selection in plain terms |
 | --- | --- | --- |
