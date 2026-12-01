@@ -1,0 +1,32 @@
+---
+title: Configuration
+description: Scale, interaction limits, block catalog, and place assets.
+---
+# Configuration
+
+## Shared values
+
+| Setting | Current value | Purpose |
+| --- | --- | --- |
+| BlockScale | 4 studs | Width of one cell |
+| ChunkScaleInBlock | 32 | Cells per chunk edge |
+| ChunkScaleInStuds | 128 studs | Chunk edge |
+| BlockReach | 100 studs | Client hit-center reach |
+| ReachTolerance | 10 studs | Additional server ray distance |
+| MaxOriginDistance | StarterPlayer.CameraMaxZoomDistance at module load | Camera/root bound |
+| MinActionInterval | 1/60 second | Per-player action throttle |
+
+MaxOriginDistance is captured at require time.
+
+## Overworld catalog
+
+| Name | ID | Extra field |
+| --- | ---: | --- |
+| Stone | 1 | MaxHealth = 100 |
+| Dirt | 2 | MaxHealth = 100 |
+| Grass | 3 | MaxHealth = 100 |
+
+The inspected scripts do not use MaxHealth; mining removes a block in one action. Rendering chooses deterministic HSV color from ID, not catalog appearance fields.
+
+The place's BlockInteract InputContext is enabled, non-sinking, priority 1000. Its Bool MiningAction uses MouseLeftButton; PlaceAction uses MouseRightButton. Four RemoteEvents are under ReplicatedStorage.VoxelWorld.Remotes.
+

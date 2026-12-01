@@ -1,0 +1,72 @@
+---
+title: Examples and recipes
+description: Common patterns for creating worlds, editing cells, querying, and consuming dirty chunks.
+---
+# Examples and recipes
+
+## Create a world and edit one cell
+
+~~~lua
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local VoxelWorld = require(ReplicatedStorage.VoxelWorld)
+local Blocks = require(ReplicatedStorage.VoxelWorld.BlocksCollection.Overworld)
+
+local world = VoxelWorld.new("Overworld", Blocks)
+world:WriteVoxel(-1, 4, 8, "Stone")
+local id = world:ReadVoxel(-1, 4, 8) -- 1
+world:WriteVoxel(-1, 4, 8, nil) -- nil clears one voxel
+~~~
+
+Call new once per world name in each runtime. The server and client runtimes have independent registries.
+
+## Bulk reads
+
+~~~lua
+local ids, metadata = world:BulkReadVoxel({-1, 4, 8, 0, 4, 8}, true)
+local firstId = buffer.readu16(ids, 0)
+local secondId = buffer.readu16(ids, 2)
+local firstMetadata = metadata and metadata[1]
+~~~
+
+The input is a flat X/Y/Z sequence; output IDs use one u16 per requested cell. Missing chunks read as air and are not created.
+
+## Query and export nearby chunks
+
+~~~lua
+local query = VoxelWorld.createQueryInfo(
+    "WithinRadius",
+    vector.create(0, 0, 0), -- origin in studs
+    256,
+    64
+)
+local chunks = world:QueryChunks({query}, {
+    IncludeContainingBlocks = {"Stone"},
+    MinimumBlockCount = 1,
+})
+local snapshots = world:ExportChunks(chunks)
+~~~
+
+Queries return a hash-keyed table. Export returns a buffer array; each export buffer embeds its chunk coordinates.
+
+## Use the dirty queue for both rendering and saves
+
+~~~lua
+while true do
+    local chunk = world.Chunks:PopDirty()
+    if not chunk then break end
+    local mesh = world:MeshChunk(chunk)
+    -- Send mesh to the renderer and persist/queue the chunk before discarding it.
+end
+~~~
+
+The dirty queue has a consuming pop API. If rendering and persistence both need each change, one consumer must fan out the chunk to both systems.
+
+## Draw a shape
+
+~~~lua
+world:DrawVoxelCuboid(0, 0, 0, 12, 4, 12, true, "Dirt")
+world:DrawVoxelSphere(6, true, "Stone", 8, 5, 8)
+world:DrawVoxelCircle(10, false, "Grass", 0, 8, 0, math.pi / 4, 0, 0)
+~~~
+
+Shape centers and radii are in block units. The circle example passes three Euler angles; metadata, if needed, follows the angles.

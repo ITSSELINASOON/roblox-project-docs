@@ -1,0 +1,59 @@
+---
+title: Types and chunk contract
+description: The exported type shapes for chunks, queries, mesh output, and world methods.
+---
+# Types and chunk contract
+
+The Types ModuleScript provides static types only and returns nil at runtime. The core module requires it for annotations; callers can use it as a type source in Studio's Luau type system.
+
+## Chunk and chunk system
+
+~~~text
+Chunk = {
+  Data: buffer,
+  Metadata: {[flatIndex: number]: buffer},
+  Hash: number,
+  Metaproperties: {[name: string]: any},
+  Dirty: boolean
+}
+~~~
+
+Data contains u16 IDs at byte offset flatIndex × 2. Metadata is sparse. Metaproperties belong to the chunk, not to a cell. Dirty is internal queue state; use PopDirty rather than editing queue indices directly.
+
+ChunkSystem exposes:
+
+| Member | Contract |
+| --- | --- |
+| DataBase | Existing chunks keyed by packed coordinate hash |
+| DirtyQueue, DirtyHead, DirtyTail | Queue internals; PopDirty is the supported consumer |
+| Get / Peek | Create or inspect a chunk |
+| WriteWithXYZ | Mutate chunk-local cell coordinates |
+| Set | Install an externally built chunk; takes ownership |
+| Remove | Remove by chunk coordinates |
+| PopDirty | Consume next changed chunk |
+
+## Query descriptor types
+
+The query union has seven modes: All, WithinRadius, WithinPlayersRadius, NeighbouringChunks, ByRegions, ByMetaproperties, and Custom. Query descriptors are created by createQueryInfo, not by passing arbitrary mode maps.
+
+| Descriptor | Important fields |
+| --- | --- |
+| AllQuery | Mode = All |
+| WithinRadiusQuery | WorldOrigin vector, Radius studs, optional MinimumRadius |
+| WithinPlayersRadiusQuery | Radius, optional IncludePlayers / ExcludePlayers |
+| NeighbouringChunksQuery | ChunksList of chunk-coordinate vectors |
+| ByRegionsQuery | Optional IncludeRegions and ExcludeRegions |
+| ByMetapropertiesQuery | Metaproperties rules |
+| CustomQuery | Callback(chunk) boolean |
+
+ChunkFilterInfo fields are optional and ANDed together: MinimumBlockCount, MaximumBlockCount, ExcludeContainingBlocks, IncludeContainingBlocks, and ReviewCallback. Block name lists contain catalog names, not IDs.
+
+## Ray and mesh results
+
+RaycastHit has ChunkX/Y/Z, LocalRelativeX/Y/Z, WorldPosition, BlockId, optional Metadata, and Normal. WorldPosition is the hit cell center; Normal is zero if the ray starts in the cell.
+
+Meshed contains ChunkX/Y/Z, Count, Positions, Sizes, Ids, Keys, and sparse CuboidMetadata. Positions and Sizes are Luau vectors in studs; keys identify a cuboid by ID and cell bounds for renderer reconciliation.
+
+## Region shape
+
+A Region is a table with CFrame and Size. The current region query reads CFrame.Position and Size, so it behaves as an axis-aligned region even when the CFrame has rotation.

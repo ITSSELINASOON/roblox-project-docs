@@ -1,0 +1,39 @@
+---
+title: Source map and inspection scope
+description: The inspected Studio hierarchy, module responsibilities, and documentation provenance.
+---
+# Source map and inspection scope
+
+## Snapshot provenance
+
+This reference describes a source snapshot inspected in Roblox Studio Edit mode on December 1, 2026. The place ID recorded during that inspection was `99667936544269`. The module was reviewed statically; the documentation build does not execute the Roblox game, and no claim here should be read as a playtest result.
+
+The counts below are the line counts reported during that snapshot. Treat them as an inspection aid, not as stable API identifiers. Recheck the current Studio hierarchy and source before changing module behavior or publishing a new source revision.
+
+## Instance inventory
+
+| Studio path | Type | Snapshot size | Responsibility |
+| --- | --- | ---: | --- |
+| `ReplicatedStorage.VoxelWorld` | ModuleScript | 1,676 lines | World registry, chunk storage, cell reads/writes, queries, raycasting, shape writers, meshing, and serialization |
+| `ReplicatedStorage.VoxelWorld.Types` | ModuleScript | 214 lines | Luau type declarations; returns `nil` at runtime |
+| `ReplicatedStorage.VoxelWorld.UnitConfiguration` | ModuleScript | 79 lines | Block/chunk scale constants, reach values, and coordinate conversions |
+| `ReplicatedStorage.VoxelWorld.ChunkRenderer` | ModuleScript | 183 lines | Converts greedy-mesh cuboids to Parts and reconciles updated chunks |
+| `ReplicatedStorage.VoxelWorld.Utilities` | ModuleScript | 3 lines | Empty utility placeholder returning an empty table |
+| `ReplicatedStorage.VoxelWorld.BlocksCollection.Overworld` | ModuleScript | 16 lines | Stone, Dirt, and Grass catalog |
+| `ReplicatedStorage.VoxelWorld.ClientEXAMPLE` | LocalScript | 236 lines | Client snapshot request, input, prediction, hover, and rendering orchestration |
+| `ReplicatedStorage.VoxelWorld.ClientEXAMPLE.WorkerTemplate` | Script | 165 lines | Actor worker that decompresses and decodes a chunk snapshot |
+| `ServerScriptService.TestScript` | Script | 182 lines | Server-authoritative actions, request validation, replication, and snapshot response |
+
+The inspected place also had an `InputContext` and four RemoteEvents under `ReplicatedStorage.VoxelWorld.Remotes`: `MineAction`, `PlaceAction`, `ClientRender`, and `BlockEdit`. See [Architecture and files](./architecture/) for the event directions and roles.
+
+## Dependency and ownership boundaries
+
+- `VoxelWorld` registers worlds in a module-local table. Server and client therefore own separate world objects and do not share Lua tables across the network.
+- `UnitConfiguration` is required by the core module and the example scripts so block and chunk units agree.
+- `ChunkRenderer` consumes the result of `MeshChunk`; it does not define the voxel data model.
+- `WorkerTemplate` decodes snapshot buffers in Actors, then reports decoded data to the main client through `ChunkRegistry`.
+- `TestScript` owns authoritative server state. The client example is predictive and reconstructs its own state from serialized snapshots and edit events.
+
+## Source versus documentation
+
+The source repository is private and is intended to contain the importable Roblox scripts. This public site documents their behavior without embedding a second copy of the implementation. At the time of this writing, the connected Studio session is unavailable, so the snapshot could not be refreshed during this publishing pass. The next source update should compare the current module and examples against the claims in [API reference](./api/), [Chunk queries and export](./queries-and-export/), and [Review notes](./review-notes/).

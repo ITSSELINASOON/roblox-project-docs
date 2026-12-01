@@ -1,0 +1,57 @@
+---
+title: API reference
+description: Module exports, world methods, queries, and chunk behavior.
+---
+# API reference
+
+## Module exports
+
+- VoxelWorld.new(worldName, blocksCollection): registers a world in this script environment. Errors on duplicate name or missing catalog Id. Creates the Terrain folder named from the world if absent.
+- VoxelWorld.from(worldName): registered world or nil.
+- VoxelWorld.createQueryInfo(mode,...): freezes one typed query descriptor for QueryChunks.
+- VoxelWorld.Unit: frozen unit constants and coordinate helpers.
+
+The catalog should use unique integer IDs from 1–65,535. The factory only checks that Id exists: it does not enforce type, range, or uniqueness. ID 0 is air.
+
+## World methods
+
+| Method | Inputs | Returns / effects |
+| --- | --- | --- |
+| ReadVoxel(x,y,z,includeMetadata?) | Block coordinates | ID (0 for missing chunk) and optional metadata |
+| BulkReadVoxel(voxels,includeMetadata?) | Flat X,Y,Z list | u16 IDs buffer and sparse metadata keyed by 1-based cell |
+| WriteVoxel(x,y,z,reference?,metadata?) | Name/known ID; nil erases | Creates chunk; writes and queues changed chunk |
+| BulkWriteVoxel(voxels,groupMetadata?,uniqueMetadata?) | ID/name/0 → flat coordinate lists | Blocks, then grouped metadata, then unique metadata |
+| Raycast(origin,direction,distance?) | Stud-space origin/direction | Optional frozen RaycastHit |
+| QueryChunks(queryInfo,filterInfo?) | Descriptor array and filter | New hash-keyed table of live chunk objects |
+| SetChunkMetaproperty(cx,cy,cz,name,value) | Chunk coordinates | Creates chunk, sets/removes property, marks changed value dirty |
+| GetChunkMetaproperty(cx,cy,cz,name) | Chunk coordinates | Reads without creating |
+| ExportChunks(chunks) | Hash-keyed chunks | Array of compressed per-chunk buffers |
+| MeshChunk(chunk) | Chunk | Cuboid arrays: positions, sizes, IDs, keys, metadata |
+| DrawVoxelCuboid(...) | Corner, deltas, filled, block, metadata | Inclusive box; negative deltas work |
+| DrawVoxelCircle(...) | Radius/center, optional rotation or metadata | Flat XZ or tilted circle |
+| DrawVoxelSphere(...) | Radius/center, hollow, block, metadata | Filled or one-cell shell |
+| Destroy() | none | Clears data, unregisters owned name, destroys owned Terrain folder |
+
+## Reads and writes
+
+ReadVoxel returns 0 for air and never creates. BulkReadVoxel accepts x,y,z triples; length must divide by three. Cell n is stored at byte offset (n-1)*2 in its returned buffer. Metadata is sparse.
+
+WriteVoxel accepts a block name or known ID; nil erases. A replacement drops old metadata unless new metadata is supplied. BulkWriteVoxel uses key 0 for erasure. It validates array lengths first, but an invalid block reference in a later group can error after earlier groups were written.
+
+Bulk metadata structures:
+- groupMetadata is an array of entries, each holding one Metadata buffer and a flat Reference coordinate list.
+- uniqueMetadata is flat x,y,z,buffer groups.
+Metadata is applied after block writes, to the block at that cell. Air remains without metadata. Later entries win for repeated coordinates.
+
+## Raycast
+
+Without a distance, direction magnitude is the maximum distance and direction is normalized. With distance, direction must already be normalized. The result contains chunk/local cell coordinates, the block-center world position in studs, ID, optional metadata, and the face normal. Normal is zero when the ray starts inside an occupied cell.
+
+## Shape drawing
+
+Cuboid endpoints are inclusive; a zero delta produces a plane/line. isfilled=false keeps a one-cell shell. Circle/sphere radii and centers use block units. A circle starts in XZ; optional Euler angles are radians and use CFrame.fromEulerAnglesXYZ. Circle arguments overload the next optional slot: metadata can be passed directly, or angles before metadata. Sphere hollow mode keeps a one-cell shell by cell-center distance. Use nil to erase; cuboid also treats numeric 0 as erase.
+
+## Mutability
+
+The module API table, query descriptors, and block lookup maps are frozen. A world object itself is not frozen; __newindex blocks only new keys, so existing fields can be reassigned. Chunks and underlying data tables are intentionally mutable.
+

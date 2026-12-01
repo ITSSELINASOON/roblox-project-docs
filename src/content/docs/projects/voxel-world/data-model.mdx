@@ -1,0 +1,65 @@
+---
+title: Coordinates and storage
+description: Coordinate conversions, chunk buffers, metadata, and dirty queue.
+---
+# Coordinates and storage
+
+## Coordinate spaces
+
+Voxel operations use integer world block coordinates. Ray origins, world positions, query radii, regions, and interaction reach use studs. A chunk edge is 32 blocks or 128 studs.
+
+- chunkX = x // 32
+- localX = x % 32
+- chunkFromStuds = worldStuds // 128
+- blockCenterStuds = chunk × 128 + local × 4 + 2
+
+Integer division floors. Block coordinate -1 maps to chunk -1 and local coordinate 31.
+
+| Unit helper | Meaning |
+| --- | --- |
+| ToBlocks(studs) | Divide by 4; does not round |
+| ToBlockPosition(position) | Stud-space vector divided by 4 |
+| ToChunkCoordinate(position) | Floored chunk coordinates from world studs |
+| ToChunkRelativeCoordinate(position) | Within-chunk coordinates in block units |
+| ToChunkIndex(local) | Flat cell index |
+| Inverse.ToChunkRelativeCoordinate(index) | Local x,y,z from index |
+| Inverse.ToWorldPosition(local,chunk) | Block origin in studs, without center offset |
+
+BlockPlacementOffset is (2,2,2) studs; ChunkPlacementOffset is (64,64,64).
+
+## Chunk record
+
+| Field | Shape | Meaning |
+| --- | --- | --- |
+| Data | 65,536-byte buffer | u16 ID per cell; 0 is air |
+| Metadata | Sparse index-to-buffer map | Per-cell metadata |
+| Metaproperties | String-keyed value map | Chunk-wide values, e.g. biome |
+| Hash | number | Packed coordinate key |
+| Dirty | boolean | True while queued for work |
+
+Flat layout is X-fastest:
+
+~~~text
+index = localX + localZ × ChunkBlocks + localY × ChunkBlocks²
+byteOffset = index × 2
+~~~
+
+At 32³, one new empty chunk allocates 65,536 bytes of IDs. Metadata buffers are shared by reference; treat them as immutable unless updating all affected cells.
+
+## Chunk system methods
+
+- Get(cx,cy,cz): existing chunk or create an all-air chunk.
+- Peek(cx,cy,cz): existing chunk or nil; never creates.
+- WriteWithXYZ(chunk,x,y,z,id?,metadata?): local coordinates; nil ID clears the cell and metadata. Same ID+metadata is a no-op.
+- Set(cx,cy,cz,data,metadata,properties?): replaces the object, takes ownership, starts clean.
+- Remove(cx,cy,cz): removes without queuing a dirty event.
+- PopDirty(): returns oldest current dirty chunk and clears its Dirty flag.
+
+Dirty tracking is a work queue, not a durable change journal. A consumer must save or fan out the work before discarding a popped chunk.
+
+## Coordinate limits
+
+Packed keys reserve 16 bits per chunk axis with offset 32,768, and export writes coordinates as signed i16. Keep chunk coordinates in -32,768…32,767 when exporting; the module does not validate the range.
+
+At edge length 32, the mesher's solo-cell flag is 32³ = 32768, a single bit above valid flat indices. The comment allows any edge 1–32, but non-power-of-two sizes can overlap cell indices; validate or revise the encoding before changing this value.
+

@@ -1,0 +1,38 @@
+---
+title: Voxel World
+description: A chunked voxel data model for Roblox with client and server examples.
+---
+# Voxel World
+
+Voxel World stores a world as chunks. Each chunk contains a flat unsigned-16-bit block buffer, sparse block metadata, chunk-wide metaproperties, and dirty-tracking state. The module reads/writes cells, queries chunks, raycasts the voxel data, draws shapes, greedily meshes chunks, and exports compressed snapshots.
+
+## At a glance
+
+| Setting | Current value |
+| --- | --- |
+| Block width | 4 studs |
+| Chunk edge | 32 blocks |
+| Chunk edge in studs | 128 studs |
+| Cells per chunk | 32,768 |
+| Raw ID buffer per chunk | 65,536 bytes |
+| Air ID | 0 |
+| Intended block IDs | 1–65,535 |
+
+The source was inspected in Roblox Studio Edit mode on December 1, 2026. The server/client scripts are integration examples; the core module does not persist world data.
+
+## Guides
+
+- [Architecture and files](./architecture/)
+- [Coordinates and storage](./data-model/)
+- [API reference](./api/)
+- [Types and chunk contract](./types/)
+- [Chunk queries and export format](./queries-and-export/)
+- [Client integration](./client-example/)
+- [Server integration](./server-example/)
+- [Configuration](./configuration/)
+- [Source map and inspection scope](./source-map/)
+- [Review notes](./review-notes/)
+- [Examples and recipes](./examples/)
+
+The public documentation repository contains this reference. The source snapshot belongs in the private voxel-world repository.
+
