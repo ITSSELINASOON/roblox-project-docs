@@ -169,8 +169,7 @@ world:Raycast(origin: vector, direction: vector, distance: number?): RaycastHit?
 `origin` is a world position in studs. If `distance` is omitted, the direction's magnitude becomes the maximum ray length and the ray normalizes that direction. If `distance` is supplied, the direction is expected to be normalized already. Returns the first occupied cell or `nil`; the frozen hit includes chunk/const coordinates, block ID, optional metadata, face normal, and the hit cell's center in studs. A ray starting inside a solid cell has a zero normal.
 
 ~~~lua
-const hit = world:Raycast(vector.create(0, 20, 0), vector.create(1, -0.2, 0), 100)
-if hit then
+if const hit = world:Raycast(vector.create(0, 20, 0), vector.create(1, -0.2, 0), 100) then
   print(hit.BlockId, hit.WorldPosition)
 end
 ~~~
