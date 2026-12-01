@@ -16,7 +16,30 @@ export default defineConfig({
       { label: "Projects", items: [
         {
           label: "Voxel World",
-          items: [{ autogenerate: { directory: "projects/voxel-world" } }]
+          items: [
+            { label: "Overview", items: [
+              { slug: "projects/voxel-world" },
+              { slug: "projects/voxel-world/architecture" },
+            ] },
+            { label: "Guides", items: [
+              { slug: "projects/voxel-world/configuration" },
+              { slug: "projects/voxel-world/client-example" },
+              { slug: "projects/voxel-world/server-example" },
+              { slug: "projects/voxel-world/examples" },
+            ] },
+            { label: "API", items: [
+              { slug: "projects/voxel-world/api" },
+              { slug: "projects/voxel-world/unit-api" },
+              { slug: "projects/voxel-world/renderer" },
+              { slug: "projects/voxel-world/types" },
+            ] },
+            { label: "Internals", items: [
+              { slug: "projects/voxel-world/data-model" },
+              { slug: "projects/voxel-world/queries-and-export" },
+              { slug: "projects/voxel-world/source-map" },
+              { slug: "projects/voxel-world/review-notes" },
+            ] },
+          ]
         }
       ] }
     ],
