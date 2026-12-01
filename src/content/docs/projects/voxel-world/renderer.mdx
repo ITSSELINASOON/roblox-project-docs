@@ -22,16 +22,65 @@ This replacement path builds the whole chunk model again; it does not reconcile 
 
 ## Public API
 
-| Helper | Contract |
-| --- | --- |
-| `BuildModel(name, mesh)` | Creates an unparented Model and a Part for each cuboid in `mesh`; the caller chooses when to parent it. |
-| `ChunkName(cx, cy, cz)` | Returns the chunk name in `"x, y, z"` form, used by the folder and renderer caches. |
-| `Reconcile(partMap, mesh, create, destroy)` | Mutates a numeric-keyed Part map; `create(index)` creates a new item and `destroy(part)` removes a stale one. Returns `(createdCount, destroyedCount)`. |
-| `new(world, folderName)` | Creates a renderer bound to a world and a child folder name under `workspace.Terrain`. |
-| `renderer:Process(budgetSeconds)` | Consumes dirty chunks, meshes them, and reconciles their Parts until its time check expires or the queue empties. |
-| `renderer:Forget(cx, cy, cz)` | Clears cached Model and Part-map references for a chunk. It does not destroy the Model or its Parts. |
+### BuildModel
+
+~~~lua
+ChunkRenderer.BuildModel(name: string, mesh: Meshed): Model
+~~~
+
+Creates an unparented Model and one Part per cuboid. The caller parents the finished Model when ready.
+
+### ChunkName
+
+~~~lua
+ChunkRenderer.ChunkName(cx: number, cy: number, cz: number): string
+~~~
+
+Returns the cache/folder key in `"x, y, z"` form, for example `"-1, 0, 3"`.
+
+### Reconcile
+
+~~~lua
+ChunkRenderer.Reconcile<T>(
+  partMap: {[number]: T}, mesh: Meshed,
+  create: (meshIndex: number) -> T,
+  destroy: (part: T) -> ()
+): (createdCount: number, destroyedCount: number)
+~~~
+
+Retains entries whose keys remain in the mesh, invokes `create` for new keys, invokes `destroy` for stale values, and mutates `partMap`. The callbacks own parenting and cleanup details.
+
+### new
+
+~~~lua
+ChunkRenderer.new(world: World, folderName: string): Renderer
+~~~
+
+Creates an incremental renderer for `world`. `folderName` names a child under `workspace.Terrain`; the client example passes `"VoxelWorld_" .. world.Name`.
+
+### `renderer:Process`
+
+~~~lua
+renderer:Process(budgetSeconds: number): ()
+~~~
+
+Consumes dirty chunks, meshes them, and reconciles their Parts until its time check expires or the queue empties. It processes at least one available chunk before checking the deadline, so a single expensive mesh can exceed the budget.
+
+### `renderer:Forget`
+
+~~~lua
+renderer:Forget(cx: number, cy: number, cz: number): ()
+~~~
+
+Clears cached Model and Part-map references for a chunk. It does not destroy the Model or Parts; use it after another system replaces that Model.
 
 `BuildModel` and `Process` create anchored `SmoothPlastic` Parts. Part names are the numeric cuboid keys. Color is derived deterministically from block ID using HSV; the current renderer does not read catalog appearance fields or set per-block metadata visuals. Parts have `CanTouch = false`; other collision/query behavior remains at Roblox Part defaults.
+
+~~~lua
+local mesh = world:MeshChunk(chunk)
+local model = ChunkRenderer.BuildModel(ChunkRenderer.ChunkName(cx, cy, cz), mesh)
+model.Parent = workspace.Terrain:WaitForChild("VoxelWorld_Overworld")
+~~~
 
 ## Folder and queue ownership
 
