@@ -13,6 +13,7 @@ These are static-analysis observations, not runtime failure reports.
 - Chunk coordinates are packed into signed 16-bit digits and exported as i16. The module does not guard out-of-range coordinates.
 - Export includes cell metadata but omits chunk metaproperties.
 - The world table is not frozen. __newindex prevents adding missing keys but existing fields remain assignable.
+- The constructor reuses an existing `workspace.Terrain.VoxelWorld_<name>` folder, while `Destroy()` removes that folder when the world still owns the registry name. Keep unrelated instances out of that name to avoid deleting them during cleanup.
 
 ## Runtime and security
 
@@ -23,5 +24,5 @@ These are static-analysis observations, not runtime failure reports.
 - Shape writers can mark unchanged chunks dirty, unlike single-cell WriteVoxel.
 - Renderer uses ID-derived color and SmoothPlastic; it does not apply catalog appearance or metadata visuals.
 
-When the source snapshot becomes available again, compare public signatures, binary offsets, remote payloads, query semantics, and all behavior claims before publishing.
+This review reflects the source captured from Studio on December 1, 2026. Before publishing a later source revision, compare public signatures, binary offsets, remote payloads, query semantics, and all behavior claims against the updated scripts. No runtime playtest was performed for this documentation pass.
 
