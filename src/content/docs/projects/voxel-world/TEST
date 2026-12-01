@@ -1,0 +1,27 @@
+---
+title: Constraints and review notes
+description: Source-grounded observations and risks inferred from the inspected implementation.
+---
+# Constraints and review notes
+
+These are static-analysis observations, not runtime failure reports.
+
+## Configuration and data
+
+- Chunk edge 32 is compatible with the current 32-bit row masks and solo-cell flag. The source comment allows any edge from 1 to 32, but the flag must not overlap flat indices; non-power-of-two values are unsafe without changing serialization.
+- The constructor checks that block Id exists but not integer type, uniqueness, range, or ID 0 reservation. Validate unique IDs 1–65,535.
+- Chunk coordinates are packed into signed 16-bit digits and exported as i16. The module does not guard out-of-range coordinates.
+- Export includes cell metadata but omits chunk metaproperties.
+- The world table is not frozen. __newindex prevents adding missing keys but existing fields remain assignable.
+- The constructor reuses an existing `workspace.Terrain.VoxelWorld_<name>` folder, while `Destroy()` removes that folder when the world still owns the registry name. Keep unrelated instances out of that name to avoid deleting them during cleanup.
+
+## Runtime and security
+
+- The sample's dirty loop drains notifications without saving. Persistence is not implemented.
+- Join snapshot queries All, so every client receives every existing chunk.
+- Rejected-action correction reads a bounded but client-supplied voxel coordinate. Derive correction from the server ray result or check equality if voxel probing is a concern.
+- Character-overlap code exists but is disabled at the placement call site.
+- Shape writers can mark unchanged chunks dirty, unlike single-cell WriteVoxel.
+- Renderer uses ID-derived color and SmoothPlastic; it does not apply catalog appearance or metadata visuals.
+
+This review reflects the source captured from Studio on December 1, 2026. Before publishing a later source revision, compare public signatures, binary offsets, remote payloads, query semantics, and all behavior claims against the updated scripts. No runtime playtest was performed for this documentation pass.
