@@ -62,6 +62,6 @@ Includes chunk coordinates and `Count`, plus parallel `Positions`, `Sizes`, `Ids
 
 ## Regions
 
-A `Region` has a `CFrame` and `Size`. The current query uses `CFrame.Position` and `Size` as an axis-aligned box, so rotation does not rotate the selection.
+A `Region` has a `CFrame` and `Size`. The current query uses `CFrame.Position` and `Size` as an axis-aligned box, so rotation does not rotate the selection. Do not confuse `Region3` same as `Region` because they are not same as Roblox datatype. `Region` should be only be used within and/or interacting with the module.
 
 See the [API reference](../api/) and [queries and export](../queries-and-export/) for method signatures and usage examples.
