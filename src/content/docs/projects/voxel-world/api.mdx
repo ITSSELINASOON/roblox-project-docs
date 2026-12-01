@@ -1,59 +1,223 @@
 ---
-title: API reference
-description: Module exports, world methods, queries, and chunk behavior.
+title: VoxelWorld API
+description: Practical reference for creating worlds, reading and editing voxels, querying chunks, raycasting, and drawing shapes.
 ---
-# API reference
+import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
+
+# VoxelWorld API
+
+The `VoxelWorld` ModuleScript is the data layer. It stores block IDs in chunks and exposes methods to read, edit, search, raycast, mesh, and export that data. **Coordinates passed to voxel read/write/shape methods are integer block coordinates**; ray positions and query ranges use studs.
+
+<Aside type="tip" title="Start here">
+Create a world once in each script environment. The server and client have separate registries and separate in-memory data; they do not share Lua tables.
+</Aside>
 
 ## Module exports
 
-- VoxelWorld.new(worldName, blocksCollection): registers a world in this script environment. Errors on duplicate name or missing catalog Id. Creates the Terrain folder named from the world if absent.
-- VoxelWorld.from(worldName): registered world or nil.
-- VoxelWorld.createQueryInfo(mode,...): freezes one typed query descriptor for QueryChunks.
-- VoxelWorld.Unit: frozen unit constants and coordinate helpers.
+| Export | Purpose | Return |
+| --- | --- | --- |
+| `VoxelWorld.new(worldName, blocksCollection)` | Create and register a world in this script environment. | World object; errors if the name is already registered or a catalog entry has no `Id`. |
+| `VoxelWorld.from(worldName)` | Look up a registered world by name. | World object or `nil`. |
+| `VoxelWorld.createQueryInfo(mode, ...)` | Build a frozen descriptor for `QueryChunks`. | Frozen query descriptor; errors on an unknown mode. |
+| `VoxelWorld.Unit` | Shared frozen scale values and coordinate helpers. | See [Unit API](../unit-api/). |
 
-The catalog should use unique integer IDs from 1–65,535. The factory only checks that Id exists: it does not enforce type, range, or uniqueness. ID 0 is air.
+The block catalog is a map from block name to a record containing `Id`. Use unique integer IDs from 1 through 65,535; ID 0 means air. The constructor only checks that `Id` is present, so validate uniqueness and range yourself. A world creates `workspace.Terrain.VoxelWorld_<worldName>` if that folder does not exist, and reuses it otherwise.
+
+~~~lua
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local VoxelWorld = require(ReplicatedStorage.VoxelWorld)
+local Blocks = require(ReplicatedStorage.VoxelWorld.BlocksCollection.Overworld)
+
+local world = VoxelWorld.new("Overworld", Blocks)
+world:WriteVoxel(-1, 4, 8, "Stone")
+local id = world:ReadVoxel(-1, 4, 8) -- 1
+~~~
 
 ## World methods
 
-| Method | Inputs | Returns / effects |
-| --- | --- | --- |
-| ReadVoxel(x,y,z,includeMetadata?) | Block coordinates | ID (0 for missing chunk) and optional metadata |
-| BulkReadVoxel(voxels,includeMetadata?) | Flat X,Y,Z list | u16 IDs buffer and sparse metadata keyed by 1-based cell |
-| WriteVoxel(x,y,z,reference?,metadata?) | Name/known ID; nil erases | Creates chunk; writes and queues changed chunk |
-| BulkWriteVoxel(voxels,groupMetadata?,uniqueMetadata?) | ID/name/0 → flat coordinate lists | Blocks, then grouped metadata, then unique metadata |
-| Raycast(origin,direction,distance?) | Stud-space origin/direction | Optional frozen RaycastHit |
-| QueryChunks(queryInfo,filterInfo?) | Descriptor array and filter | New hash-keyed table of live chunk objects |
-| SetChunkMetaproperty(cx,cy,cz,name,value) | Chunk coordinates | Creates chunk, sets/removes property, marks changed value dirty |
-| GetChunkMetaproperty(cx,cy,cz,name) | Chunk coordinates | Reads without creating |
-| ExportChunks(chunks) | Hash-keyed chunks | Array of compressed per-chunk buffers |
-| MeshChunk(chunk) | Chunk | Cuboid arrays: positions, sizes, IDs, keys, metadata |
-| DrawVoxelCuboid(...) | Corner, deltas, filled, block, metadata | Inclusive box; negative deltas work |
-| DrawVoxelCircle(...) | Radius/center, optional rotation or metadata | Flat XZ or tilted circle |
-| DrawVoxelSphere(...) | Radius/center, hollow, block, metadata | Filled or one-cell shell |
-| Destroy() | none | Clears data, releases this world's registry name, destroys the named Terrain folder |
+### ReadVoxel
 
-## Reads and writes
+~~~lua
+world:ReadVoxel(x: number, y: number, z: number, includeMetadata: boolean?): (number, buffer?)
+~~~
 
-ReadVoxel returns 0 for air and never creates. BulkReadVoxel accepts x,y,z triples; length must divide by three. Cell n is stored at byte offset (n-1)*2 in its returned buffer. Metadata is sparse.
+Reads one cell without creating a chunk. `x`, `y`, and `z` are block coordinates. `includeMetadata` defaults to false; when true, the second return is that cell's metadata buffer if one exists. Missing chunks and air both return ID `0`.
 
-WriteVoxel accepts a block name or known ID; nil erases. A replacement drops old metadata unless new metadata is supplied. BulkWriteVoxel uses key 0 for erasure. It validates array lengths first, but an invalid block reference in a later group can error after earlier groups were written.
+~~~lua
+local id, metadata = world:ReadVoxel(12, 0, -3, true)
+~~~
 
-Bulk metadata structures:
-- groupMetadata is an array of entries, each holding one Metadata buffer and a flat Reference coordinate list.
-- uniqueMetadata is flat x,y,z,buffer groups.
-Metadata is applied after block writes, to the block at that cell. Air remains without metadata. Later entries win for repeated coordinates.
+### BulkReadVoxel
 
-## Raycast
+~~~lua
+world:BulkReadVoxel(voxels: {number}, includeMetadata: boolean?): (buffer, {[number]: buffer}?)
+~~~
 
-Without a distance, direction magnitude is the maximum distance and direction is normalized. With distance, direction must already be normalized. The result contains chunk/local cell coordinates, the block-center world position in studs, ID, optional metadata, and the face normal. Normal is zero when the ray starts inside an occupied cell.
+`voxels` is a flat list of `x, y, z` block-coordinate triples; its length must be divisible by three. Returns a packed unsigned-16-bit ID buffer and, when requested, a sparse metadata map keyed by the **1-based cell number in the request**. Cell `n` is at byte offset `(n - 1) * 2`. Reads never create missing chunks.
 
-## Shape drawing
+~~~lua
+local ids, metadata = world:BulkReadVoxel({12, 0, -3, 13, 0, -3}, true)
+local firstId = buffer.readu16(ids, 0)
+local secondId = buffer.readu16(ids, 2)
+~~~
 
-Cuboid endpoints are inclusive; a zero delta produces a plane/line. isfilled=false keeps a one-cell shell. Circle/sphere radii and centers use block units. A circle starts in XZ; optional Euler angles are radians and use CFrame.fromEulerAnglesXYZ. Circle arguments overload the next optional slot: metadata can be passed directly, or angles before metadata. Sphere hollow mode keeps a one-cell shell by cell-center distance. Use nil to erase; cuboid also treats numeric 0 as erase.
+### WriteVoxel
 
-## Mutability
+~~~lua
+world:WriteVoxel(x: number, y: number, z: number, reference: (string | number)?, metadata: buffer?): ()
+~~~
 
-The module API table, query descriptors, and block lookup maps are frozen. A world object itself is not frozen; __newindex blocks only new keys, so existing fields can be reassigned. Chunks and underlying data tables are intentionally mutable.
+Writes one cell and creates its chunk if needed. `reference` is a catalog name or a known block ID; `nil` erases the cell. Replacing a block clears its old metadata unless a new metadata buffer is passed. Writing the existing ID and metadata is a no-op; changed chunks enter the dirty queue.
 
-`Destroy()` clears this world's chunk and dirty-queue tables. If this object is still registered under its name, it unregisters that name and destroys `workspace.Terrain.VoxelWorld_<name>` when the folder exists. The constructor reuses a same-named folder, so reserve that folder for this world's rendered parts; `Destroy()` does not track whether the constructor created it.
+~~~lua
+world:WriteVoxel(12, 0, -3, "Dirt", metadataBuffer)
+world:WriteVoxel(12, 0, -3, nil) -- erase
+~~~
 
+Unknown names and IDs raise an error. Do not use ID `0` as a normal block reference; use `nil` to erase with this method.
+
+### BulkWriteVoxel
+
+~~~lua
+world:BulkWriteVoxel(
+  voxels: {[string | number]: {number}},
+  groupMetadata: {{Metadata: buffer, Reference: {number}}}?,
+  uniqueMetadata: {number | buffer}?
+): ()
+~~~
+
+Each `voxels` entry maps a block name, known ID, or numeric key `0` (erase) to a flat list of `x, y, z` block coordinates. Each list length must divide by three. Optional metadata is applied **after all block writes**:
+
+- `groupMetadata` contains entries with one `Metadata` buffer and a flat `Reference` coordinate list. That same buffer is assigned to each referenced non-air cell.
+- `uniqueMetadata` is a flat sequence of `x, y, z, buffer` groups, four values per cell.
+
+Air cells do not retain metadata; later entries win when a coordinate repeats. Array shapes are validated before writes begin, but an unknown block reference can still error after earlier groups have been written.
+
+~~~lua
+world:BulkWriteVoxel({
+  Stone = {0, 0, 0, 1, 0, 0},
+  [0] = {1, 0, 0}, -- erased after the Stone group only if this group is processed later
+}, nil, {0, 0, 0, metadataBuffer})
+~~~
+
+Table iteration order is not guaranteed, so do not rely on the relative order of different block keys when a coordinate appears in more than one list. Prefer non-overlapping lists or use a later explicit `WriteVoxel` for a deliberate final value.
+
+### Raycast
+
+~~~lua
+world:Raycast(origin: vector, direction: vector, distance: number?): RaycastHit?
+~~~
+
+`origin` is a world position in studs. If `distance` is omitted, the direction's magnitude becomes the maximum ray length and the ray normalizes that direction. If `distance` is supplied, the direction is expected to be normalized already. Returns the first occupied cell or `nil`; the frozen hit includes chunk/local coordinates, block ID, optional metadata, face normal, and the hit cell's center in studs. A ray starting inside a solid cell has a zero normal.
+
+~~~lua
+local hit = world:Raycast(vector.create(0, 20, 0), vector.create(1, -0.2, 0), 100)
+if hit then
+  print(hit.BlockId, hit.WorldPosition)
+end
+~~~
+
+### QueryChunks
+
+~~~lua
+world:QueryChunks(queryInfo: {ChunksQueryInfo}, filterInfo: ChunkFilterInfo?): {[number]: Chunk}
+~~~
+
+`queryInfo` is an array of frozen descriptors created with `VoxelWorld.createQueryInfo`. The selections are unioned; optional filters then narrow the result. Returns a new table keyed by packed chunk hash, containing the **live mutable chunk objects**. Queries do not clone chunk data.
+
+~~~lua
+local query = VoxelWorld.createQueryInfo("WithinRadius", vector.create(0, 0, 0), 256, 64)
+local chunks = world:QueryChunks({query}, {
+  IncludeContainingBlocks = {"Stone"},
+  MinimumBlockCount = 1,
+})
+~~~
+
+See [queries and export](../queries-and-export/) for modes, arguments, filters, and selection rules.
+
+### Chunk metaproperties
+
+~~~lua
+world:SetChunkMetaproperty(cx: number, cy: number, cz: number, name: string, value: any): ()
+world:GetChunkMetaproperty(cx: number, cy: number, cz: number, name: string): any
+~~~
+
+Coordinates are chunk coordinates, not block coordinates. `SetChunkMetaproperty` creates a chunk, stores the value, and queues the chunk when the value changes; passing `nil` removes the property. `GetChunkMetaproperty` returns `nil` for a missing chunk or property and never creates one. These are chunk-wide values, such as a biome label, rather than per-cell metadata.
+
+### MeshChunk
+
+~~~lua
+world:MeshChunk(chunk: Chunk): Meshed
+~~~
+
+Greedily combines neighboring cells with the same ID and exact metadata bytes into cuboids. The result contains parallel arrays of stud-space center positions, stud-space sizes, IDs, stable cuboid keys, and sparse cuboid metadata, plus chunk coordinates and a `Count`. This method returns mesh data; it does not create Instances. See [Chunk rendering](../renderer/) for turning it into Parts.
+
+### ExportChunks
+
+~~~lua
+world:ExportChunks(chunks: {[number]: Chunk}): {buffer}
+~~~
+
+Serializes each selected chunk into one compressed buffer and returns an array. Each buffer carries its chunk coordinates, block IDs, and per-cell metadata. It does **not** include chunk metaproperties or the world name. The input is commonly the hash-keyed result of `QueryChunks`; array order is not guaranteed. See [export format](../queries-and-export/).
+
+### DrawVoxelCuboid
+
+~~~lua
+world:DrawVoxelCuboid(
+  x000: number, y000: number, z000: number,
+  dx: number, dy: number, dz: number,
+  isfilled: boolean, name: (string | number)?, metadata: buffer?
+): ()
+~~~
+
+The starting corner and deltas use block coordinates. Both ends are included; negative deltas are allowed, and a zero delta makes a plane or line. `isfilled = false` draws a one-cell shell. `name` accepts a catalog name or ID; `nil` or `0` erases. The metadata buffer is assigned to written non-air cells.
+
+~~~lua
+world:DrawVoxelCuboid(0, 0, 0, 8, 4, 8, true, "Dirt")
+~~~
+
+### DrawVoxelCircle
+
+~~~lua
+world:DrawVoxelCircle(
+  radius: number, isfilled: boolean, name: (string | number)?,
+  ox: number, oy: number, oz: number,
+  rxORmetadata: (number | buffer)?, ry: number?, rz: number?, metadata: buffer?
+): ()
+~~~
+
+Radius and center use block units. The default circle lies flat in the XZ plane. Pass a buffer in the first optional slot to use metadata without rotation. To rotate, pass Euler angles `rx, ry, rz` in radians; the module uses `CFrame.fromEulerAnglesXYZ`. `name = nil` erases cells. A rotation that keeps the normal vertical takes the flat-circle path.
+
+~~~lua
+world:DrawVoxelCircle(8, false, "Grass", 0, 4, 0) -- flat ring
+world:DrawVoxelCircle(8, false, "Grass", 0, 4, 0, math.pi / 4, 0, 0)
+~~~
+
+### DrawVoxelSphere
+
+~~~lua
+world:DrawVoxelSphere(
+  radius: number, hollow: boolean, name: (string | number)?,
+  ox: number, oy: number, oz: number, metadata: buffer?
+): ()
+~~~
+
+Radius and center use block units. Filled mode writes all cells whose centers fall within the radius plus half a cell. Hollow mode keeps a one-cell shell; for radii below one, it still draws the filled center. `name = nil` erases. Metadata is assigned to each written non-air cell.
+
+~~~lua
+world:DrawVoxelSphere(6, true, "Stone", 8, 5, 8)
+~~~
+
+### Destroy
+
+~~~lua
+world:Destroy(): ()
+~~~
+
+Clears the world's chunk and dirty-queue tables. If this object is still the registered world for its name, it unregisters it and destroys `workspace.Terrain.VoxelWorld_<name>` if present. The constructor reuses a same-named folder, so reserve that folder for this world's rendered parts. Calling `Destroy` on an older object that no longer owns the registry name does not remove a newer world's folder.
+
+## Shared mutable data
+
+The module export table, query descriptors, and block lookup maps are frozen. The world object itself is not frozen; its metatable rejects adding new keys but existing fields can be reassigned. Chunk buffers and tables are mutable. Treat metadata buffers as immutable after sharing them between cells, or clone a buffer before changing it.
+
+For coordinate conversion signatures and examples, continue to [Unit API](../unit-api/). For type shapes, see [Types](../types/).
