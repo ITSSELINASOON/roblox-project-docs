@@ -18,7 +18,7 @@ Create a world once in each script environment. The server and client have separ
 | --- | --- | --- |
 | `VoxelWorld.new(worldName, blocksCollection)` | Create and register a world in this script environment. | World object; errors if the name is already registered or a catalog entry has no `Id`. |
 | `VoxelWorld.from(worldName)` | Look up a registered world by name. | World object or `nil`. |
-| `VoxelWorld.createQueryInfo(mode, ...)` | Build a frozen descriptor for `QueryChunks`. | Frozen query descriptor; errors on an unknown mode. |
+| `VoxelWorld.createQueryInfo(mode, ...)` | Build a descriptor for `QueryChunks`. | Query descriptor; errors on an unknown mode. Descriptors other than `All` are frozen by the current implementation. |
 | `VoxelWorld.Unit` | Shared frozen scale values and coordinate helpers. | See [Unit API](../unit-api/). |
 
 The block catalog is a map from block name to a record containing `Id`. Use unique integer IDs from 1 through 65,535; ID 0 means air. The constructor only checks that `Id` is present, so validate uniqueness and range yourself. A world creates `workspace.Terrain.VoxelWorld_<worldName>` if that folder does not exist, and reuses it otherwise.
@@ -123,7 +123,7 @@ end
 world:QueryChunks(queryInfo: {ChunksQueryInfo}, filterInfo: ChunkFilterInfo?): {[number]: Chunk}
 ~~~
 
-`queryInfo` is an array of frozen descriptors created with `VoxelWorld.createQueryInfo`. The selections are unioned; optional filters then narrow the result. Returns a new table keyed by packed chunk hash, containing the **live mutable chunk objects**. Queries do not clone chunk data.
+`queryInfo` is an array of descriptors created with `VoxelWorld.createQueryInfo`. Descriptors other than `All` are frozen; the `All` branch currently returns before freezing. The selections are unioned; optional filters then narrow the result. Returns a new table keyed by packed chunk hash, containing the **live mutable chunk objects**. Queries do not clone chunk data.
 
 ~~~lua
 local query = VoxelWorld.createQueryInfo("WithinRadius", vector.create(0, 0, 0), 256, 64)
