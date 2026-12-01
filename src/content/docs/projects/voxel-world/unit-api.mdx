@@ -1,0 +1,104 @@
+---
+title: Unit API
+description: Scale constants and coordinate helpers for converting between blocks, chunks, and studs.
+---
+# Unit API
+
+`VoxelWorld.Unit` is a frozen table shared by the core module and examples. A **block coordinate** identifies a cell; a **chunk coordinate** identifies a group of cells; a **stud position** is a Roblox world-space distance. One cell is 4 studs wide and a chunk is 32 cells (128 studs) wide.
+
+## Constants
+
+| Constant | Value | Meaning |
+| --- | ---: | --- |
+| `BlockScale` | `4` | Studs per block edge. |
+| `ChunkScaleInBlock` | `32` | Blocks along each chunk edge. |
+| `ChunkScaleInStuds` | `128` | Studs along each chunk edge. |
+| `ChunkScaleInBlockSquared` | `1024` | Blocks in one X/Z layer. |
+| `BlockPlacementOffset` | `(2, 2, 2)` studs | Center offset inside a block. |
+| `ChunkPlacementOffset` | `(64, 64, 64)` studs | Center offset inside a chunk. |
+| `BlockReach` | `100` studs | Example interaction reach to a hit cell's center. |
+| `ReachTolerance` | `10` studs | Extra server ray distance for request travel. |
+| `MaxOriginDistance` | `StarterPlayer.CameraMaxZoomDistance` at require time | Maximum camera origin distance from the character used by the server example. |
+| `MinActionInterval` | `1/60` second | Server example per-player action throttle. |
+
+Reach values are shared configuration for the examples. `MaxOriginDistance` is captured when this ModuleScript is required; changing the StarterPlayer value later does not update it.
+
+## Conversion helpers
+
+### `ToBlocks(studs)`
+
+~~~lua
+Unit.ToBlocks(studs: number): number
+~~~
+
+Divides by four. It does not round, so `6` studs becomes `1.5` blocks.
+
+### `ToBlockPosition(worldPosition)`
+
+~~~lua
+Unit.ToBlockPosition(worldPosition: vector | Vector3): vector
+~~~
+
+Divides each world-space component by `BlockScale`. The result is in block units and may be fractional.
+
+### `ToChunkCoordinate(worldPosition)`
+
+~~~lua
+Unit.ToChunkCoordinate(worldPosition: vector | Vector3): vector
+~~~
+
+Accepts a world position in studs and floors each component by the 128-stud chunk edge. Negative positions floor toward negative infinity: `-1` stud maps to chunk `-1`.
+
+### `ToChunkRelativeCoordinate(worldPosition)`
+
+~~~lua
+Unit.ToChunkRelativeCoordinate(worldPosition: vector | Vector3): vector
+~~~
+
+Converts a world position in studs to coordinates within its chunk, measured in blocks. Components wrap into the `0` to `32` interval. This helper returns a position, not an integer-rounded cell coordinate.
+
+### `ToChunkIndex(chunkRelativeCoordinate)`
+
+~~~lua
+Unit.ToChunkIndex(chunkRelativeCoordinate: vector | Vector3): number
+~~~
+
+Returns the flat cell index for local chunk coordinates in block units:
+
+~~~text
+index = x + z * 32 + y * 32 * 32
+~~~
+
+The expected local cell coordinates are integer values from 0 through 31.
+
+### `Inverse.ToChunkRelativeCoordinate(chunkIndex)`
+
+~~~lua
+Unit.Inverse.ToChunkRelativeCoordinate(chunkIndex: number): vector
+~~~
+
+Decodes a flat index into local `x, y, z` block coordinates. Valid cell indices are `0` through `32³ - 1`.
+
+### `Inverse.ToWorldPosition(chunkRelativeCoordinate, chunkCoordinate)`
+
+~~~lua
+Unit.Inverse.ToWorldPosition(
+  chunkRelativeCoordinate: vector | Vector3,
+  chunkCoordinate: vector | Vector3
+): vector
+~~~
+
+Converts a local position and its chunk coordinate to the **block origin** in studs. It does not add the 2-stud block-center offset; add `BlockPlacementOffset` when a cell center is needed.
+
+## Example: world position to cell and back
+
+~~~lua
+local Unit = require(ReplicatedStorage.VoxelWorld).Unit
+
+local chunk = Unit.ToChunkCoordinate(Vector3.new(-1, 12, 132))
+local localBlock = Unit.ToChunkRelativeCoordinate(Vector3.new(-1, 12, 132))
+local index = Unit.ToChunkIndex(localBlock)
+local origin = Unit.Inverse.ToWorldPosition(localBlock, chunk)
+~~~
+
+If you need the center of the cell, add `Unit.BlockPlacementOffset` to `origin`. For the overall coordinate model and negative-coordinate examples, see [Coordinates and storage](../data-model/).
