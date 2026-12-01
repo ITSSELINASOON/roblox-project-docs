@@ -1,0 +1,32 @@
+---
+title: Roblox Project Docs
+description: Documentation for reusable Roblox modules and project systems.
+template: splash
+hero:
+  tagline: A growing, searchable reference for the systems behind Roblox projects.
+  actions:
+    - text: Explore Voxel World
+      link: /roblox-project-docs/projects/voxel-world/
+      icon: right-arrow
+    - text: GitHub repository
+      link: https://github.com/ITSSELINASOON/roblox-project-docs
+      icon: external
+---
+import { Card, CardGrid } from "@astrojs/starlight/components";
+
+This portal is structured to grow across multiple projects. Each project lives in its own documentation section with shared navigation, search, and visual conventions.
+
+## Projects
+
+<CardGrid>
+  <Card title="Voxel World">
+    A chunked voxel data module with metadata, spatial queries, greedy meshing, snapshots, raycasting, and client/server integration examples.
+
+    [Explore the Voxel World docs](./projects/voxel-world/)
+  </Card>
+</CardGrid>
+
+## Adding another project
+
+Use the [project authoring guide](./contributing/) to add a new section with the same navigation and content conventions.
+
