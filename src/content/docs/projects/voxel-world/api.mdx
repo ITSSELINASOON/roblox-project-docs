@@ -2,7 +2,7 @@
 title: VoxelWorld API
 description: Practical reference for creating worlds, reading and editing voxels, querying chunks, raycasting, and drawing shapes.
 ---
-import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
+import { Aside } from '@astrojs/starlight/components';
 
 # VoxelWorld API
 
@@ -21,7 +21,66 @@ Create a world once in each script environment. The server and client have separ
 | `VoxelWorld.createQueryInfo(mode, ...)` | Build a descriptor for `QueryChunks`. | Query descriptor; errors on an unknown mode. Descriptors other than `All` are frozen by the current implementation. |
 | `VoxelWorld.Unit` | Shared frozen scale values and coordinate helpers. | See [Unit API](../unit-api/). |
 
-The block catalog is a map from block name to a record containing `Id`. Use unique integer IDs from 1 through 65,535; ID 0 means air. The constructor only checks that `Id` is present, so validate uniqueness and range yourself. A world creates `workspace.Terrain.VoxelWorld_<worldName>` if that folder does not exist, and reuses it otherwise.
+### `VoxelWorld.new`
+
+~~~lua
+VoxelWorld.new(worldName: string, blocksCollection: WorldBlocksCollection): World
+~~~
+
+Both arguments are required. `worldName` is the key used by `VoxelWorld.from` and the name suffix for the Terrain folder. It must not already identify a registered world in this script environment. `blocksCollection` is a map from block name to a record containing an `Id`. Use unique integer IDs from 1 through 65,535; ID `0` means air. The constructor checks that each `Id` exists, but it does not validate uniqueness, integer-ness, or range, so validate the catalog yourself.
+
+This creates and registers the world, builds frozen name-to-ID and ID-to-name lookup maps, and creates `workspace.Terrain.VoxelWorld_<worldName>` when that folder is absent. If a folder with that name already exists, it is reused; reserve it for this world's rendered parts.
+
+~~~lua
+local world = VoxelWorld.new("Overworld", Blocks)
+~~~
+
+### `VoxelWorld.from`
+
+~~~lua
+VoxelWorld.from(worldName: string): World?
+~~~
+
+`worldName` is required and must match the exact name passed to `VoxelWorld.new` in the same script environment. Returns the registered world or `nil` when no world with that name exists. It does not create a world or folder. The server and client have separate registries.
+
+~~~lua
+local world = VoxelWorld.from("Overworld")
+if world then
+  print("World is ready:", world.Name)
+end
+~~~
+
+### `VoxelWorld.createQueryInfo`
+
+~~~lua
+VoxelWorld.createQueryInfo(mode: QueryMode, ...: any): ChunksQueryInfo
+~~~
+
+`mode` is required and must be one of the seven strings below. The remaining arguments are positional and depend on that mode; use the argument order exactly as shown in [query modes and filters](../queries-and-export/).
+
+| Mode | Required arguments | Optional arguments |
+| --- | --- | --- |
+| `All` | — | — |
+| `WithinRadius` | world-origin `vector` in studs, radius in studs | minimum radius in studs |
+| `WithinPlayersRadius` | radius in studs | included players, excluded players |
+| `NeighbouringChunks` | list of chunk-coordinate vectors | — |
+| `ByRegions` | — | included regions, excluded regions |
+| `ByMetaproperties` | metaproperty rule map | — |
+| `Custom` | callback `(chunk) -> boolean` | — |
+
+An unknown mode raises an error. Descriptors are frozen except for `All`, whose implementation returns before the freeze call. This helper packages query inputs; it does not run the query.
+
+~~~lua
+local nearby = VoxelWorld.createQueryInfo(
+  "WithinRadius",
+  vector.create(0, 0, 0), -- origin in studs
+  256,                    -- outer radius in studs
+  64                      -- optional inner radius in studs
+)
+local chunks = world:QueryChunks({nearby})
+~~~
+
+`VoxelWorld.Unit` exposes shared frozen scale values and coordinate helpers. See the [Unit API](../unit-api/) for their arguments and examples.
 
 ~~~lua
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -144,6 +203,11 @@ world:GetChunkMetaproperty(cx: number, cy: number, cz: number, name: string): an
 
 Coordinates are chunk coordinates, not block coordinates. `SetChunkMetaproperty` creates a chunk, stores the value, and queues the chunk when the value changes; passing `nil` removes the property. `GetChunkMetaproperty` returns `nil` for a missing chunk or property and never creates one. These are chunk-wide values, such as a biome label, rather than per-cell metadata.
 
+~~~lua
+world:SetChunkMetaproperty(0, 0, 0, "Biome", "Forest")
+local biome = world:GetChunkMetaproperty(0, 0, 0, "Biome")
+~~~
+
 ### MeshChunk
 
 ~~~lua
@@ -152,6 +216,12 @@ world:MeshChunk(chunk: Chunk): Meshed
 
 Greedily combines neighboring cells with the same ID and exact metadata bytes into cuboids. The result contains parallel arrays of stud-space center positions, stud-space sizes, IDs, stable cuboid keys, and sparse cuboid metadata, plus chunk coordinates and a `Count`. This method returns mesh data; it does not create Instances. See [Chunk rendering](../renderer/) for turning it into Parts.
 
+~~~lua
+local chunk = world.Chunks:Get(0, 0, 0)
+local mesh = world:MeshChunk(chunk)
+print(mesh.Count)
+~~~
+
 ### ExportChunks
 
 ~~~lua
@@ -159,6 +229,12 @@ world:ExportChunks(chunks: {[number]: Chunk}): {buffer}
 ~~~
 
 Serializes each selected chunk into one compressed buffer and returns an array. Each buffer carries its chunk coordinates, block IDs, and per-cell metadata. It does **not** include chunk metaproperties or the world name. The input is commonly the hash-keyed result of `QueryChunks`; array order is not guaranteed. See [export format](../queries-and-export/).
+
+~~~lua
+local selected = world:QueryChunks({VoxelWorld.createQueryInfo("All")})
+local snapshots = world:ExportChunks(selected)
+print("Exported chunks:", #snapshots)
+~~~
 
 ### DrawVoxelCuboid
 
@@ -216,8 +292,14 @@ world:Destroy(): ()
 
 Clears the world's chunk and dirty-queue tables. If this object is still the registered world for its name, it unregisters it and destroys `workspace.Terrain.VoxelWorld_<name>` if present. The constructor reuses a same-named folder, so reserve that folder for this world's rendered parts. Calling `Destroy` on an older object that no longer owns the registry name does not remove a newer world's folder.
 
+~~~lua
+world:Destroy()
+assert(VoxelWorld.from("Overworld") == nil)
+~~~
+
 ## Shared mutable data
 
 The module export table, query descriptors, and block lookup maps are frozen. The world object itself is not frozen; its metatable rejects adding new keys but existing fields can be reassigned. Chunk buffers and tables are mutable. Treat metadata buffers as immutable after sharing them between cells, or clone a buffer before changing it.
 
 For coordinate conversion signatures and examples, continue to [Unit API](../unit-api/). For type shapes, see [Types](../types/).
+
