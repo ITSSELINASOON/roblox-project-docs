@@ -30,7 +30,7 @@ The catalog should use unique integer IDs from 1–65,535. The factory only chec
 | DrawVoxelCuboid(...) | Corner, deltas, filled, block, metadata | Inclusive box; negative deltas work |
 | DrawVoxelCircle(...) | Radius/center, optional rotation or metadata | Flat XZ or tilted circle |
 | DrawVoxelSphere(...) | Radius/center, hollow, block, metadata | Filled or one-cell shell |
-| Destroy() | none | Clears data, unregisters owned name, destroys owned Terrain folder |
+| Destroy() | none | Clears data, releases this world's registry name, destroys the named Terrain folder |
 
 ## Reads and writes
 
@@ -54,4 +54,6 @@ Cuboid endpoints are inclusive; a zero delta produces a plane/line. isfilled=fal
 ## Mutability
 
 The module API table, query descriptors, and block lookup maps are frozen. A world object itself is not frozen; __newindex blocks only new keys, so existing fields can be reassigned. Chunks and underlying data tables are intentionally mutable.
+
+`Destroy()` clears this world's chunk and dirty-queue tables. If this object is still registered under its name, it unregisters that name and destroys `workspace.Terrain.VoxelWorld_<name>` when the folder exists. The constructor reuses a same-named folder, so reserve that folder for this world's rendered parts; `Destroy()` does not track whether the constructor created it.
 
