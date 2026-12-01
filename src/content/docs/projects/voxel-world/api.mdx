@@ -32,7 +32,7 @@ Both arguments are required. `worldName` is the key used by `VoxelWorld.from` an
 This creates and registers the world, builds frozen name-to-ID and ID-to-name lookup maps, and creates `workspace.Terrain.VoxelWorld_<worldName>` when that folder is absent. If a folder with that name already exists, it is reused; reserve it for this world's rendered parts.
 
 ~~~lua
-local world = VoxelWorld.new("Overworld", Blocks)
+const world = VoxelWorld.new("Overworld", Blocks)
 ~~~
 
 ### `VoxelWorld.from`
@@ -44,8 +44,7 @@ VoxelWorld.from(worldName: string): Types.World
 `worldName` is required and must match the exact name passed to `VoxelWorld.new` in the same script environment. The source annotation says `Types.World`, but a missing registry entry returns `nil` at runtime, so guard the result. It does not create a world or folder. The server and client have separate registries.
 
 ~~~lua
-local world = VoxelWorld.from("Overworld")
-if world then
+if const world = VoxelWorld.from("Overworld") then
   print("World is ready:", world.Name)
 end
 ~~~
@@ -71,25 +70,25 @@ VoxelWorld.createQueryInfo(mode: Types.modeUnion, ...: any): Types.ChunksQueryIn
 An unknown mode raises an error. Descriptors are frozen except for `All`, whose implementation returns before the freeze call. This helper packages query inputs; it does not run the query.
 
 ~~~lua
-local nearby = VoxelWorld.createQueryInfo(
+const nearby = VoxelWorld.createQueryInfo(
   "WithinRadius",
   vector.create(0, 0, 0), -- origin in studs
   256,                    -- outer radius in studs
   64                      -- optional inner radius in studs
 )
-local chunks = world:QueryChunks({nearby})
+const chunks = world:QueryChunks({nearby})
 ~~~
 
 `VoxelWorld.Unit` exposes shared frozen scale values and coordinate helpers. See the [Unit API](../unit-api/) for their arguments and examples.
 
 ~~~lua
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local VoxelWorld = require(ReplicatedStorage.VoxelWorld)
-local Blocks = require(ReplicatedStorage.VoxelWorld.BlocksCollection.Overworld)
+const ReplicatedStorage = game:GetService("ReplicatedStorage")
+const VoxelWorld = require(ReplicatedStorage.VoxelWorld)
+const Blocks = require(ReplicatedStorage.VoxelWorld.BlocksCollection.Overworld)
 
-local world = VoxelWorld.new("Overworld", Blocks)
+const world = VoxelWorld.new("Overworld", Blocks)
 world:WriteVoxel(-1, 4, 8, "Stone")
-local id = world:ReadVoxel(-1, 4, 8) -- 1
+const id = world:ReadVoxel(-1, 4, 8) -- 1
 ~~~
 
 ## World methods
@@ -103,7 +102,7 @@ world:ReadVoxel(x: number, y: number, z: number, includeMetadata: boolean?): (nu
 Reads one cell without creating a chunk. `x`, `y`, and `z` are block coordinates. `includeMetadata` defaults to false; when true, the second return is that cell's metadata buffer if one exists. Missing chunks and air both return ID `0`.
 
 ~~~lua
-local id, metadata = world:ReadVoxel(12, 0, -3, true)
+const id, metadata = world:ReadVoxel(12, 0, -3, true)
 ~~~
 
 ### BulkReadVoxel
@@ -115,9 +114,9 @@ world:BulkReadVoxel(voxels: {number}, includeMetadata: boolean?): (buffer, {[num
 `voxels` is a flat list of `x, y, z` block-coordinate triples; its length must be divisible by three. Returns a packed unsigned-16-bit ID buffer and, when requested, a sparse metadata map keyed by the **1-based cell number in the request**. Cell `n` is at byte offset `(n - 1) * 2`. Reads never create missing chunks.
 
 ~~~lua
-local ids, metadata = world:BulkReadVoxel({12, 0, -3, 13, 0, -3}, true)
-local firstId = buffer.readu16(ids, 0)
-local secondId = buffer.readu16(ids, 2)
+const ids, metadata = world:BulkReadVoxel({12, 0, -3, 13, 0, -3}, true)
+const firstId = buffer.readu16(ids, 0)
+const secondId = buffer.readu16(ids, 2)
 ~~~
 
 ### WriteVoxel
@@ -167,10 +166,10 @@ Table iteration order is not guaranteed, so do not rely on the relative order of
 world:Raycast(origin: vector, direction: vector, distance: number?): RaycastHit?
 ~~~
 
-`origin` is a world position in studs. If `distance` is omitted, the direction's magnitude becomes the maximum ray length and the ray normalizes that direction. If `distance` is supplied, the direction is expected to be normalized already. Returns the first occupied cell or `nil`; the frozen hit includes chunk/local coordinates, block ID, optional metadata, face normal, and the hit cell's center in studs. A ray starting inside a solid cell has a zero normal.
+`origin` is a world position in studs. If `distance` is omitted, the direction's magnitude becomes the maximum ray length and the ray normalizes that direction. If `distance` is supplied, the direction is expected to be normalized already. Returns the first occupied cell or `nil`; the frozen hit includes chunk/const coordinates, block ID, optional metadata, face normal, and the hit cell's center in studs. A ray starting inside a solid cell has a zero normal.
 
 ~~~lua
-local hit = world:Raycast(vector.create(0, 20, 0), vector.create(1, -0.2, 0), 100)
+const hit = world:Raycast(vector.create(0, 20, 0), vector.create(1, -0.2, 0), 100)
 if hit then
   print(hit.BlockId, hit.WorldPosition)
 end
@@ -185,8 +184,8 @@ world:QueryChunks(queryInfo: {ChunksQueryInfo}, filterInfo: ChunkFilterInfo?): {
 `queryInfo` is an array of descriptors created with `VoxelWorld.createQueryInfo`. Descriptors other than `All` are frozen; the `All` branch currently returns before freezing. The selections are unioned; optional filters then narrow the result. Returns a new table keyed by packed chunk hash, containing the **live mutable chunk objects**. Queries do not clone chunk data.
 
 ~~~lua
-local query = VoxelWorld.createQueryInfo("WithinRadius", vector.create(0, 0, 0), 256, 64)
-local chunks = world:QueryChunks({query}, {
+const query = VoxelWorld.createQueryInfo("WithinRadius", vector.create(0, 0, 0), 256, 64)
+const chunks = world:QueryChunks({query}, {
   IncludeContainingBlocks = {"Stone"},
   MinimumBlockCount = 1,
 })
@@ -205,7 +204,7 @@ Coordinates are chunk coordinates, not block coordinates. `SetChunkMetaproperty`
 
 ~~~lua
 world:SetChunkMetaproperty(0, 0, 0, "Biome", "Forest")
-local biome = world:GetChunkMetaproperty(0, 0, 0, "Biome")
+const biome = world:GetChunkMetaproperty(0, 0, 0, "Biome")
 ~~~
 
 ### MeshChunk
@@ -217,8 +216,8 @@ world:MeshChunk(chunk: Chunk): Meshed
 Greedily combines neighboring cells with the same ID and exact metadata bytes into cuboids. The result contains parallel arrays of stud-space center positions, stud-space sizes, IDs, stable cuboid keys, and sparse cuboid metadata, plus chunk coordinates and a `Count`. This method returns mesh data; it does not create Instances. See [Chunk rendering](../renderer/) for turning it into Parts.
 
 ~~~lua
-local chunk = world.Chunks:Get(0, 0, 0)
-local mesh = world:MeshChunk(chunk)
+const chunk = world.Chunks:Get(0, 0, 0)
+const mesh = world:MeshChunk(chunk)
 print(mesh.Count)
 ~~~
 
@@ -231,8 +230,8 @@ world:ExportChunks(chunks: {[number]: Chunk}): {buffer}
 Serializes each selected chunk into one compressed buffer and returns an array. Each buffer carries its chunk coordinates, block IDs, and per-cell metadata. It does **not** include chunk metaproperties or the world name. The input is commonly the hash-keyed result of `QueryChunks`; array order is not guaranteed. See [export format](../queries-and-export/).
 
 ~~~lua
-local selected = world:QueryChunks({VoxelWorld.createQueryInfo("All")})
-local snapshots = world:ExportChunks(selected)
+const selected = world:QueryChunks({VoxelWorld.createQueryInfo("All")})
+const snapshots = world:ExportChunks(selected)
 print("Exported chunks:", #snapshots)
 ~~~
 
