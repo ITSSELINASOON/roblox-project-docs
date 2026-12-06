@@ -14,19 +14,22 @@ hero:
 ---
 import { Card, CardGrid } from "@astrojs/starlight/components";
 
-This portal is structured to grow across multiple projects. Each project lives in its own documentation section with shared navigation, search, and visual conventions.
+Each project lives in its own documentation section with shared navigation, search, and visual conventions.
 
 ## Projects
 
 <CardGrid>
   <Card title="Voxel World">
-    A chunked voxel data module with metadata, spatial queries, greedy meshing, snapshots, raycasting, and client/server integration examples.
+    A chunked voxel data module: blocks, metadata, spatial queries, greedy meshing, raycasting, snapshots, and a
+    client/server integration guide.
 
-    [Explore the Voxel World docs](./projects/voxel-world/)
+    [Read the Voxel World docs](./projects/voxel-world/)
   </Card>
 </CardGrid>
 
-## Adding another project
+## What is in the Voxel World section
 
-Use the [project authoring guide](./contributing/) to add a new section with the same navigation and content conventions.
-
+- **Start here** — overview, getting started, core concepts, configuration and the block catalog.
+- **Guides** — editing, reading and raycasting, chunk queries, rendering, saving and loading, client/server.
+- **API reference** — the module, every World method, the chunk store, the renderer and the types.
+- **Recipes and limits** — copy-paste answers, error messages, gotchas and performance notes.

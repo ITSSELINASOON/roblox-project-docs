@@ -1,0 +1,19 @@
+docs: rewrite Voxel World documentation for users
+
+Restructure the Voxel World section around what a user of the module
+needs, and document the full public API.
+
+Removed pages that documented the documentation process rather than the
+module: review-notes, source-map, contributing.
+
+New structure:
+- Overview, Getting started, Core concepts, Configuration, Blocks
+- Guides: editing, reading/raycasting, queries, rendering, saving and
+  loading, client and server
+- API reference: module, World (all 14 methods), chunks (previously
+  undocumented), ChunkRenderer, Types
+- Recipes (use cases) and Limits/errors/gotchas
+
+Every API entry now has a parameter table, returns, errors it can raise,
+edge cases and a runnable example. The export buffer layout is documented
+byte by byte, with a decoder.

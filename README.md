@@ -16,7 +16,9 @@ Build the static site with `npm run build`; the output is written to `dist/`.
 ## Documentation structure
 
 - `src/content/docs/index.mdx` — portal landing page.
-- `src/content/docs/projects/voxel-world/` — VoxelWorld overview, API, data model, examples, and review notes.
+- `src/content/docs/projects/voxel-world/` — VoxelWorld docs: overview, getting started, concepts, configuration,
+  blocks, `guides/` (editing, reading, queries, rendering, saving, client/server), `api/` (module, world, chunks,
+  chunk renderer, types), recipes, limits, and license.
 - `src/styles/docs.css` — theme adjustments that retain Starlight's navigation and reading layout.
 - `.github/workflows/deploy.yml` — GitHub Pages build and deployment.
 

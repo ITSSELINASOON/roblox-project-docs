@@ -1,0 +1,354 @@
+---
+title: Recipes
+description: Copy-paste answers for terrain generation, editing, picking, streaming, saving and querying.
+---
+
+# Recipes
+
+Short, working answers to the tasks people actually do. Each one assumes:
+
+```lua
+const VoxelWorld = require(ReplicatedStorage.VoxelWorld)
+const Blocks = require(ReplicatedStorage.VoxelWorld.BlocksCollection.Overworld)
+const world = VoxelWorld.new("Overworld", Blocks)
+const ChunkBlocks = VoxelWorld.Unit.ChunkScaleInBlock   -- 32
+```
+
+## Terrain
+
+### A flat platform
+
+```lua
+const function platform(minX: number, minZ: number, maxX: number, maxZ: number, y: number, block: string)
+    const coords = {}
+    for x = minX, maxX do
+        for z = minZ, maxZ do
+            table.insert(coords, x)
+            table.insert(coords, y)
+            table.insert(coords, z)
+        end
+    end
+    world:BulkWriteVoxel({ [block] = coords })
+end
+
+platform(-32, -32, 32, 32, 0, "Grass")
+```
+
+### Rolling hills
+
+```lua
+const function hills(size: number, height: number)
+    for x = -size, size do
+        for z = -size, size do
+            const n = math.noise(x / 24, z / 24, 0)          -- -0.5 .. 0.5
+            const top = math.floor(n * height)
+            for y = -4, top do
+                world:WriteVoxel(x, y, z, if y == top then "Grass" else "Dirt")
+            end
+        end
+    end
+end
+
+hills(64, 12)
+```
+
+The loop is block by block for clarity. For big areas collect coordinates per block type and make one
+`BulkWriteVoxel` call.
+
+### Ore blobs
+
+```lua
+const function blob(cx: number, cy: number, cz: number, radius: number, block: string)
+    world:DrawVoxelSphere(radius, false, block, cx, cy, cz)
+end
+
+for _ = 1, 40 do
+    blob(math.random(-64, 64), math.random(-16, 0), math.random(-64, 64), math.random(1, 3), "Stone")
+end
+```
+
+### A tree
+
+```lua
+const function tree(x: number, groundY: number, z: number)
+    const trunk = world:ReadVoxel(x, groundY, z)
+    if trunk == 0 then return end
+
+    const height = math.random(4, 7)
+    for i = 1, height do
+        world:WriteVoxel(x, groundY + i, z, "Wood")
+    end
+    world:DrawVoxelSphere(2.5, false, "Leaves", x, groundY + height, z)
+end
+
+tree(3, 0, 7)
+```
+
+### A hollow room
+
+```lua
+const function room(x: number, y: number, z: number, w: number, h: number, d: number)
+    world:DrawVoxelCuboid(x, y, z, w, h, d, false, "Stone")   -- walls, floor, ceiling
+    world:DrawVoxelCuboid(x + 1, y + 1, z + 1, w - 2, h - 2, d - 2, true, nil)  -- clear the inside
+end
+
+room(0, 0, 0, 10, 6, 10)
+```
+
+## Editing
+
+### Mine and place from a camera ray
+
+```lua
+const Unit = VoxelWorld.Unit
+
+const function tryMine(origin: vector, direction: vector)
+    const hit = world:Raycast(origin, direction, Unit.BlockReach)
+    if not hit then return false end
+
+    const x = hit.ChunkX * ChunkBlocks + hit.LocalRelativeX
+    const y = hit.ChunkY * ChunkBlocks + hit.LocalRelativeY
+    const z = hit.ChunkZ * ChunkBlocks + hit.LocalRelativeZ
+    world:WriteVoxel(x, y, z, nil)
+    return true
+end
+
+const function tryPlace(origin: vector, direction: vector, block: string)
+    const hit = world:Raycast(origin, direction, Unit.BlockReach)
+    if not hit or hit.Normal == vector.zero then return false end
+
+    const x = hit.ChunkX * ChunkBlocks + hit.LocalRelativeX + hit.Normal.x
+    const y = hit.ChunkY * ChunkBlocks + hit.LocalRelativeY + hit.Normal.y
+    const z = hit.ChunkZ * ChunkBlocks + hit.LocalRelativeZ + hit.Normal.z
+    world:WriteVoxel(x, y, z, block)
+    return true
+end
+```
+
+### A hover highlight
+
+```lua
+const indicator = Instance.new("Part")
+indicator.Size = Vector3.one * 4 - Vector3.one * 0.001
+indicator.Anchored = true
+indicator.CanCollide = false
+indicator.CanQuery = false
+indicator.CanTouch = false
+indicator.Transparency = 0.7
+indicator.Parent = workspace
+
+RunService.PreRender:Connect(function()
+    const ray = workspace.CurrentCamera:ViewportPointToRay(0, 0)   -- replace with the mouse position
+    const hit = world:Raycast(ray.Origin, ray.Direction, 512)
+    indicator.Position = if hit then hit.WorldPosition else Vector3.zero
+end)
+```
+
+### The highest solid block in a column
+
+```lua
+const function topBlock(x: number, z: number, fromY: number, toY: number): (number, number)
+    for y = fromY, toY, -1 do
+        const id = world:ReadVoxel(x, y, z)
+        if id ~= 0 then
+            return y, id
+        end
+    end
+    return toY, 0
+end
+```
+
+### Clear a region
+
+```lua
+const function clear(minX: number, minY: number, minZ: number, maxX: number, maxY: number, maxZ: number)
+    world:DrawVoxelCuboid(minX, minY, minZ, maxX - minX, maxY - minY, maxZ - minZ, true, nil)
+end
+```
+
+## Queries and statistics
+
+### Count how many blocks of a type a chunk has
+
+```lua
+const function countBlocks(chunk: Types.Chunk, id: number): number
+    const data = chunk.Data
+    local count = 0
+    for i = 0, 32767 do
+        if buffer.readu16(data, i * 2) == id then
+            count += 1
+        end
+    end
+    return count
+end
+```
+
+For a yes/no answer instead of a count, use a filter instead — it stops at the first match:
+
+```lua
+const stoneChunks = world:QueryChunks(
+    { VoxelWorld.createQueryInfo("All") },
+    { IncludeContainingBlocks = { "Stone" } }
+)
+```
+
+### Chunks that are mostly empty
+
+```lua
+const sparse = world:QueryChunks({ VoxelWorld.createQueryInfo("All") }, {
+    MaximumBlockCount = 5000,
+})
+```
+
+### Chunks near a player, excluding the ones already loaded
+
+```lua
+const function newChunksAround(player: Player, radius: number)
+    return world:QueryChunks({
+        VoxelWorld.createQueryInfo("WithinPlayersRadius", radius, { player }),
+    })
+end
+```
+
+## Streaming
+
+### Generate the chunks around a player
+
+A query returns chunks but **not their coordinates**, so for generation work from chunk coordinates directly:
+
+```lua
+const Unit = VoxelWorld.Unit
+const CHUNK_STUDS = Unit.ChunkScaleInStuds
+
+const function forEachChunkAround(position: Vector3, radius: number, callback: (cx: number, cy: number, cz: number) -> ())
+    const reach = math.floor(radius / CHUNK_STUDS) + 1
+    const cx = math.floor(position.X / CHUNK_STUDS)
+    const cy = math.floor(position.Y / CHUNK_STUDS)
+    const cz = math.floor(position.Z / CHUNK_STUDS)
+
+    for dx = -reach, reach do
+        for dy = -reach, reach do
+            for dz = -reach, reach do
+                callback(cx + dx, cy + dy, cz + dz)
+            end
+        end
+    end
+end
+
+const function streamAround(player: Player, radius: number)
+    const character = player.Character
+    if not character then return end
+
+    forEachChunkAround(character:GetPivot().Position, radius, function(cx, cy, cz)
+        local chunk = world.Chunks:Peek(cx, cy, cz)
+        if chunk and chunk.Metaproperties.Generated then
+            return   -- already done
+        end
+
+        chunk = world.Chunks:Get(cx, cy, cz)
+        generateInto(chunk, cx, cy, cz)                        -- your terrain generator
+        world:SetChunkMetaproperty(cx, cy, cz, "Generated", true)
+    end)
+end
+```
+
+`world.Chunks:Get` creates the chunk if it is missing, and `SetChunkMetaproperty` queues it so the renderer picks it up.
+
+### Unload chunks that are far away
+
+Coordinates are not stored on the chunk, so keep them as you create chunks:
+
+```lua
+const chunkCoords = {} :: {[number]: {cx: number, cy: number, cz: number}}
+
+-- when you create or generate a chunk
+chunkCoords[chunk.Hash] = { cx = cx, cy = cy, cz = cz }
+
+const function unloadBeyond(position: Vector3, keep: number)
+    const limit = keep * keep
+    for hash, coord in chunkCoords do
+        const centre = vector.create(
+            (coord.cx + 0.5) * CHUNK_STUDS,
+            (coord.cy + 0.5) * CHUNK_STUDS,
+            (coord.cz + 0.5) * CHUNK_STUDS
+        )
+        if (centre - position).Magnitude > keep then
+            world.Chunks:Remove(coord.cx, coord.cy, coord.cz)
+            chunkCoords[hash] = nil
+            renderer:Forget(coord.cx, coord.cy, coord.cz)
+        end
+    end
+end
+```
+
+`renderer:Forget` drops the renderer's cached model, but it does not destroy the Parts — destroy the model yourself if
+you want the geometry gone.
+
+### Mark a chunk as generated
+
+```lua
+world:SetChunkMetaproperty(cx, cy, cz, "Generated", true)   -- set
+world:SetChunkMetaproperty(cx, cy, cz, "Generated", nil)    -- remove
+```
+
+`SetChunkMetaproperty` creates the chunk if it does not exist and marks it dirty only when the value changes.
+
+## Saving
+
+### Save every chunk to a DataStore
+
+```lua
+const DataStoreService = game:GetService("DataStoreService")
+const store = DataStoreService:GetDataStore("VoxelWorld")
+
+const function saveAll()
+    for hash, chunk in world.Chunks.DataBase do
+        const compressed = world:ExportChunks({ [hash] = chunk })[1]
+        local ok, err = pcall(function()
+            store:SetAsync("chunk:" .. hash, compressed)
+        end)
+        if not ok then
+            warn("Save failed:", err)
+        end
+    end
+end
+```
+
+`ExportChunks` takes a hash-keyed table and returns an array, so exporting one chunk yields one buffer at index `1`.
+
+### Load one chunk back
+
+See [Saving and loading](./guides/saving/) for the decoder, then:
+
+```lua
+const decoded = decode(compressed)
+world.Chunks:Set(decoded.ChunkX, decoded.ChunkY, decoded.ChunkZ, decoded.Data, decoded.Metadata)
+renderer:Forget(decoded.ChunkX, decoded.ChunkY, decoded.ChunkZ)
+```
+
+## Coordinates
+
+### Studs to block coordinate
+
+```lua
+const function blockAt(worldPosition: Vector3): (number, number, number)
+    const Unit = VoxelWorld.Unit
+    return
+        math.floor(worldPosition.X / Unit.BlockScale),
+        math.floor(worldPosition.Y / Unit.BlockScale),
+        math.floor(worldPosition.Z / Unit.BlockScale)
+end
+```
+
+### Block coordinate to the Part position
+
+```lua
+const function positionOfBlock(x: number, y: number, z: number): Vector3
+    const Unit = VoxelWorld.Unit
+    return Vector3.new(
+        x * Unit.BlockScale + Unit.BlockPlacementOffset.x,
+        y * Unit.BlockScale + Unit.BlockPlacementOffset.y,
+        z * Unit.BlockScale + Unit.BlockPlacementOffset.z
+    )
+end
+```
