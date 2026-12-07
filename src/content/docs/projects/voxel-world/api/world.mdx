@@ -39,7 +39,7 @@ All methods are read-only fields of a locked metatable: you cannot add methods o
 | --- | --- | --- |
 | `Name` | `string` | Registry name and Terrain folder suffix |
 | `BlocksCollection` | `table` | The catalog passed to `new`, including your custom fields |
-| `Chunks` | `ChunkSystem` | The chunk store — see [API: chunks](./chunks/) |
+| `Chunks` | `ChunkSystem` | The chunk store — see [API: chunks](/roblox-project-docs/projects/voxel-world/api/chunks/) |
 | `ReferenceId` | `{[string]: number}` | Frozen name to Id lookup |
 | `CrossReferenceId` | `{[number]: string}` | Frozen Id to name lookup |
 
@@ -297,7 +297,7 @@ end
 
 The hit table has `ChunkX/Y/Z`, `LocalRelativeX/Y/Z`, `WorldPosition` (block **centre**), `BlockId`, `Metadata` and
 `Normal`. `Normal` is a unit vector pointing out of the face the ray entered, and is `vector.zero` when the ray started
-inside the block. See [Reading and raycasting](../guides/reading/#raycasting).
+inside the block. See [Reading and raycasting](/roblox-project-docs/projects/voxel-world/guides/reading/#raycasting).
 
 Errors: none for a normal vector input; it expects `vector`, not `Vector3`.
 
@@ -329,7 +329,7 @@ end
 | `Missing query info.` | `queryInfo` is `nil` |
 | `Invalid mode` | A descriptor with an unknown `Mode` |
 
-Full mode and filter reference: [Chunk queries](../guides/queries/).
+Full mode and filter reference: [Chunk queries](/roblox-project-docs/projects/voxel-world/guides/queries/).
 
 ## SetChunkMetaproperty
 
@@ -422,7 +422,7 @@ What is **not**: metaproperties, the world name, the block catalog.
 Errors: none raised by the function — but a metadata buffer longer than `255` bytes cannot be represented in the
 format. Keep metadata short.
 
-Full byte layout and a decoder: [Saving and loading](../guides/saving/).
+Full byte layout and a decoder: [Saving and loading](/roblox-project-docs/projects/voxel-world/guides/saving/).
 
 ## Destroy
 

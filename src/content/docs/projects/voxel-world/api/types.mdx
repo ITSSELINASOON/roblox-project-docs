@@ -47,7 +47,7 @@ One chunk of blocks.
 | `Remove` | `(self, cx, cy, cz) -> ()` | Delete a chunk |
 | `PopDirty` | `(self) -> Chunk?` | Oldest changed chunk |
 
-See [API: chunks](./chunks/).
+See [API: chunks](/roblox-project-docs/projects/voxel-world/api/chunks/).
 
 ### `Types.Meshed`
 
@@ -76,7 +76,7 @@ type WorldBlocksCollection = {
 }
 ```
 
-The shape of the catalog passed to `VoxelWorld.new`. See [Blocks and the catalog](../blocks/).
+The shape of the catalog passed to `VoxelWorld.new`. See [Blocks and the catalog](/roblox-project-docs/projects/voxel-world/blocks/).
 
 ## Queries
 
@@ -161,7 +161,7 @@ The full object. In practice you will use the narrower pieces:
 | `CrossReferenceId` | `{[number]: string}` (frozen) |
 | `Chunks` | `ChunkSystem` |
 
-plus every method documented in [API: World](./world/).
+plus every method documented in [API: World](/roblox-project-docs/projects/voxel-world/api/world/).
 
 It is generic over the catalog type, so `world.BlocksCollection.Stone.MaxHealth` autocompletes if you keep the
 catalog's inferred literal type — which `VoxelWorld.new` preserves:

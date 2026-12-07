@@ -87,7 +87,7 @@ VoxelWorld.createQueryInfo(mode: modeUnion, ...: any): ChunksQueryInfo
 ```
 
 Packages the inputs for one query mode. It does **not** run the query — pass the result to
-[`world:QueryChunks`](./world/#querychunks).
+[`world:QueryChunks`](/roblox-project-docs/projects/voxel-world/api/world/#querychunks).
 
 | Mode | Remaining positional arguments |
 | --- | --- |
@@ -111,7 +111,7 @@ const all = VoxelWorld.createQueryInfo("All")
 The returned table is **frozen** — except for `"All"`, which returns before the freeze call. Treat every descriptor as
 read-only; do not mutate one between queries.
 
-Full argument meaning and selection rules: [Chunk queries](../queries/).
+Full argument meaning and selection rules: [Chunk queries](/roblox-project-docs/projects/voxel-world/guides/queries/).
 
 ## `VoxelWorld.Unit`
 
@@ -124,7 +124,7 @@ print(Unit.ChunkScaleInBlock)   -- 32
 ```
 
 It is the same frozen table as `require(ReplicatedStorage.VoxelWorld.UnitConfiguration)`. See
-[Configuration](../configuration/).
+[Configuration](/roblox-project-docs/projects/voxel-world/configuration/).
 
 ## The world object
 
@@ -142,7 +142,7 @@ type World = {
 | --- | --- | --- |
 | `Name` | `string` | The name passed to `new` |
 | `BlocksCollection` | `table` | Your catalog, including custom fields |
-| `Chunks` | `ChunkSystem` | The chunk store — see [API: chunks](./chunks/) |
+| `Chunks` | `ChunkSystem` | The chunk store — see [API: chunks](/roblox-project-docs/projects/voxel-world/api/chunks/) |
 | `ReferenceId` | `{[string]: number}` | Frozen name to Id |
 | `CrossReferenceId` | `{[number]: string}` | Frozen Id to name |
 
