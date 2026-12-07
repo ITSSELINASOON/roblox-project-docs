@@ -6,7 +6,7 @@ description: Select chunks by radius, players, region, neighbours, metapropertie
 # Chunk queries
 
 `world:QueryChunks(queryInfo, filterInfo?)` answers "which chunks match this?". It always returns whole **chunks**, not
-blocks — use [reading](./reading/) for blocks.
+blocks — use [reading](/roblox-project-docs/projects/voxel-world/guides/reading/) for blocks.
 
 ```lua
 const query = VoxelWorld.createQueryInfo("WithinRadius", vector.create(0, 0, 0), 256, 64)

@@ -43,7 +43,7 @@ A chunk is a cube of blocks. Chunks are indexed by integer chunk coordinates, so
 coordinates `0` to `31` on every axis, chunk `(1, 0, 0)` covers `32` to `63`, and chunk `(-1, 0, 0)` covers
 `-32` to `-1`.
 
-All four values live in `UnitConfiguration`; see [Configuration](./configuration/). Client and server must agree on them.
+All four values live in `UnitConfiguration`; see [Configuration](/roblox-project-docs/projects/voxel-world/configuration/). Client and server must agree on them.
 
 ## 3. Flat index
 
@@ -136,7 +136,7 @@ Treat the hash as opaque. If you need the coordinates of a chunk you got from a 
 
 Because coordinates are packed with an offset of 32,768, valid chunk coordinates run from `-32,768` to `32,767`.
 That is roughly ±1,048,576 blocks, or ±4,194,304 studs — far beyond any playable world, but it is a real limit.
-See [Limits](./limits/).
+See [Limits](/roblox-project-docs/projects/voxel-world/limits/).
 
 ## 8. The dirty queue
 

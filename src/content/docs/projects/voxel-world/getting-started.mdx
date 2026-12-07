@@ -46,7 +46,7 @@ Two rules:
   resolve to the other's block.
 
 Any other field is yours — `MaxHealth` above is never read by VoxelWorld, but it is available on
-`world.BlocksCollection` for your gameplay code. See [Blocks and the catalog](./blocks/).
+`world.BlocksCollection` for your gameplay code. See [Blocks and the catalog](/roblox-project-docs/projects/voxel-world/blocks/).
 
 ## 3. Create a world
 
@@ -99,7 +99,7 @@ end
 `Terrain.VoxelWorld_Overworld`. Spread across frames, this is what makes editing feel instant without a frame spike.
 
 This synchronous loop is fine for a small test place. For a large or networked world, the same work normally runs in
-actors — see [Rendering](./guides/rendering/) and [Client and server](./guides/client-server/).
+actors — see [Rendering](/roblox-project-docs/projects/voxel-world/guides/rendering/) and [Client and server](/roblox-project-docs/projects/voxel-world/guides/client-server/).
 
 ## 6. Clean up
 
@@ -116,6 +116,6 @@ usable but empty.
 | --- | --- | --- |
 | `Block does not exist.` | A name that is not in the catalog, or the numeric ID of a block you never defined | Check spelling and `Id` values |
 | Nothing appears in the world | You wrote blocks but never called `renderer:Process` | Run the renderer, see step 5 |
-| The whole world looks empty on the client | The client created its own world but nothing was sent to it | Send exports from the server, see [Client and server](./guides/client-server/) |
+| The whole world looks empty on the client | The client created its own world but nothing was sent to it | Send exports from the server, see [Client and server](/roblox-project-docs/projects/voxel-world/guides/client-server/) |
 | `World already exists.` | `VoxelWorld.new` called twice with the same name in one environment | Reuse the first world, or call `Destroy` first |
-| Blocks appear one stud off | You are mixing block coordinates with studs | Read [Core concepts](./concepts/) |
+| Blocks appear one stud off | You are mixing block coordinates with studs | Read [Core concepts](/roblox-project-docs/projects/voxel-world/concepts/) |

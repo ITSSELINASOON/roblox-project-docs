@@ -7,7 +7,7 @@ description: A chunked voxel data layer for Roblox — store, edit, query, rayca
 
 `VoxelWorld` is the data layer of a voxel engine. It stores blocks in chunks, edits them, searches them, casts rays at
 them, meshes them and packs whole chunks for the network or for storage. It never creates a Part by itself: rendering is
-a separate step that reads what the data layer produced (see [Rendering](./guides/rendering/)).
+a separate step that reads what the data layer produced (see [Rendering](/roblox-project-docs/projects/voxel-world/guides/rendering/)).
 
 Nothing in the module assumes a game genre. It is a container for block data with fast reads, fast writes and cheap
 spatial queries — the world you build on top of it is yours.
@@ -78,13 +78,13 @@ The server is authoritative. A typical setup looks like this:
 5. On the client, re-meshing of changed chunks is spread across frames by `ChunkRenderer:Process`.
 
 You do not have to follow that model — a single-player place can edit and render in the same script — but the
-[client and server guide](./guides/client-server/) explains this one end to end.
+[client and server guide](/roblox-project-docs/projects/voxel-world/guides/client-server/) explains this one end to end.
 
 ## Where to go next
 
-- **New here?** [Getting started](./getting-started/) builds a working world in six short steps.
-- **Learn the rules first.** [Core concepts](./concepts/) explains block coordinates, studs, chunks, metadata and the
+- **New here?** [Getting started](/roblox-project-docs/projects/voxel-world/getting-started/) builds a working world in six short steps.
+- **Learn the rules first.** [Core concepts](/roblox-project-docs/projects/voxel-world/concepts/) explains block coordinates, studs, chunks, metadata and the
   dirty queue — everything the reference pages assume.
-- **Looking up a method?** [API reference](./api/module/) starts with the module table, then the World methods, the
+- **Looking up a method?** [API reference](/roblox-project-docs/projects/voxel-world/api/module/) starts with the module table, then the World methods, the
   chunk store, the renderer and the types.
-- **Just want code?** [Recipes](./recipes/) has copy-paste answers for common tasks.
+- **Just want code?** [Recipes](/roblox-project-docs/projects/voxel-world/recipes/) has copy-paste answers for common tasks.
